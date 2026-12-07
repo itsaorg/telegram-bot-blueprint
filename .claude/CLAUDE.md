@@ -52,12 +52,11 @@ Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 SPDX-License-Identifier: Apache-2.0
 ```
 
-## 🎯 This Repository: `com-udawg-tpl-fastify`
+## 🎯 This Repository: `com-udawg-tpl-bot`
 
-- This template creates `auth`, `api`, and `analytics`. Each service writes only its own database (`auth`, `platform`, `analytics`). `MONGO_URL` uses `authSource=admin`.
-- `/health` and `/metrics` stay on every service. I run `npm run docker:smoke` before I publish a pull request that touches the Dockerfile.
-- Amounts are `bigint` in code and decimal strings in JSON and MongoDB. A route that returns an amount never returns a JavaScript number.
-- The server never holds a signing key. Wallet actions are unsigned transactions built with `@udawgorg/contracts` and signed in the user's wallet.
-- `analytics` stores no client IP address and sets no cookie.
-- `buildServer()` connects nothing at build time: MongoDB and Redis connect on first use, so the tests and the Docker smoke run need neither.
-- `com-udawg-tpl-bot` is cloned from this template. A change here that the bot also needs lands in both.
+- This template creates `telegram-bot`, a stateless channel adapter. It has no MongoDB connection.
+- Multi-step dialogs live in Redis under `dialog:telegram:<id>` with a TTL. Product logic is an HTTP call to `com-udawg-api`, never a copy of it.
+- Only one long-polling copy runs at a time. Production uses the webhook.
+- `BOT_TOKEN` comes from the environment or a Swarm secret. It is never committed, logged, or pasted.
+- `buildBot()` and `buildServer()` connect nothing at build time: Redis connects on the first command, so the tests and the Docker smoke run need neither Redis nor Telegram.
+- This template is derived from `com-udawg-tpl-fastify`. A server change the bot also needs lands there first.

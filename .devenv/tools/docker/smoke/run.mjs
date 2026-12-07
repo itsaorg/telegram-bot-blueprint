@@ -4,7 +4,9 @@
  * 🐳 Docker smoke test
  * ---------------------------------------------------------------
  * Builds the multi-stage node:26-alpine image as udawg-smoke,
- * runs it detached (visible in Docker Desktop), waits for
+ * runs the bot detached in webhook mode on port 4002 with a
+ * placeholder BOT_TOKEN (Telegram is not called until an update
+ * arrives), visible in Docker Desktop, waits for
  * GET /health to answer { ok: true }, checks that GET /metrics
  * serves Prometheus text, then removes the container. The
  * container gets no MongoDB or Redis, so the check proves the
@@ -41,7 +43,9 @@ import {
 } from "../../../lib/tool-lib.mjs";
 
 const NAME = "udawg-smoke";
-const PORT = process.env.SMOKE_PORT ?? "4000";
+const PORT = process.env.SMOKE_PORT ?? "4002";
+const CONTAINER_PORT = "4002";
+const ENV = ["BOT_MODE=webhook", "BOT_TOKEN=000000:smoke-placeholder", `PORT=${CONTAINER_PORT}`];
 const BASE = `http://127.0.0.1:${PORT}`;
 const keep = forwardedArgs().includes("--keep");
 
@@ -67,8 +71,11 @@ if (docker(["build", "-t", NAME, "."]) !== 0) {
   fail("docker build failed");
 }
 
-logGo(`docker run -d --name ${NAME} -p ${PORT}:4000 ${NAME}`);
-if (docker(["run", "-d", "--name", NAME, "-p", `${PORT}:4000`, NAME]) !== 0) {
+const envArgs = ENV.flatMap((pair) => ["-e", pair]);
+logGo(`docker run -d --name ${NAME} -p ${PORT}:${CONTAINER_PORT} (webhook mode) ${NAME}`);
+if (
+  docker(["run", "-d", "--name", NAME, "-p", `${PORT}:${CONTAINER_PORT}`, ...envArgs, NAME]) !== 0
+) {
   fail("docker run failed");
 }
 
