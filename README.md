@@ -21,6 +21,7 @@ The bot is a **stateless channel adapter**. It holds no MongoDB connection and n
   - [💰 4. Amounts](#-4-amounts)
   - [🧭 5. Scripts](#-5-scripts)
   - [📁 6. Layout](#-6-layout)
+  - [🚀 7. Release](#-7-release)
 
 ---
 
@@ -89,5 +90,14 @@ tests/
 docs/                     # TypeDoc, rebuilt by npm run docify:typedoc
 Dockerfile                # node:26-alpine, port 4002
 ```
+
+## 🚀 7. Release
+
+The template ships a private Docker image, never an npm package.
+
+1. `npm run gf:release:start -- <x.y.z>` from a clean `develop`, then `npm run changeset:version` and commit.
+2. `npm run gf:release:publish` opens the release pull request into `main`. After CI, `npm run gf:release:finish -- --allow-unapproved --merge` merges it.
+3. On `main`, `npm run git:tag:version -- --push` pushes `v<x.y.z>`. `release.yml` runs `git:tag:verify`, `check` and `docker:smoke`, pushes `ghcr.io/udawgorg/<repo>:v<x.y.z>` and `:latest` with OCI labels, and creates the GitHub Release.
+4. `npm run gf:release:backmerge` merges `main` back into `develop` with a merge commit, so develop carries the version and the changelog.
 
 The template stays `"private": true`. `com-udawg-telegram-bot` renames the package and keeps everything else.

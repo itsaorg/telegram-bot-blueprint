@@ -1,61 +1,71 @@
 # =============================================================================
 # 🚀 release — service image to ghcr.io + GitHub Release on version tags
 # =============================================================================
-# 📌 Purpose: on a `v*` tag, run `npm run check`, build the Dockerfile's
-#    `runner` stage and push ghcr.io/udawgorg/<repo>:<tag> and :latest, then
-#    create the GitHub Release with generated notes. A service is private and
-#    is never published to npm. The Swarm rollout stays a separate
+# 📌 Purpose: on a `v*` tag, check the tag matches package.json, run
+#    `npm run check` and `npm run docker:smoke`, build the Dockerfile's
+#    `runner` stage with Buildx (GitHub Actions cache, OCI labels) and push
+#    ghcr.io/udawgorg/<repo>:<tag> and :latest, then create the GitHub
+#    Release with generated notes. A service is private and is never
+#    published to npm. The Swarm rollout stays a separate
 #    `npm run deploy:service` in com-udawg-infra.
 # ▶️ Example trigger: `npm run git:tag:version -- --push` after a release merge.
+# Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+# SPDX-License-Identifier: Apache-2.0
 # =============================================================================
 
 # 🏷️ name: workflow display name
 name: release
 
-# 🔔 on: events that start this workflow
+# 🔔 on: only version tags start a release
 on:
-  # 📤 push: run when refs are pushed
   push:
-    # 🏷️ tags: only tags matching the glob
     tags:
       - "v*"
 
-# 🔐 permissions: token scopes for this workflow
+# 🔐 permissions: create the GitHub Release and push to ghcr.io
 permissions:
-  # 📝 contents: write — create GitHub Releases
   contents: write
-  # 📦 packages: write — push to ghcr.io
   packages: write
 
-# 🧩 jobs: named work units
 jobs:
-  # 🆔 release: single image job
   release:
-    # 🖥️ runs-on: GitHub-hosted runner image
     runs-on: ubuntu-latest
     steps:
-      # ⬇️ checkout: clone at the pushed tag
+      # ⬇️ checkout: the tagged commit
       - uses: actions/checkout@v7
       # 🧰 setup: Node from .nvmrc + npm clean-install
       - uses: ./.github/actions/setup
-      # ✅ check: full CI gate
+      # 🏷️ the tag must equal v + package.json version
+      - run: npm run git:tag:verify
+      # ✅ the same gate as CI
       - run: npm run check
-      # 🔑 ghcr login with the workflow token
+      # 🐳 boot the image and probe /health and /metrics before pushing it
+      - run: npm run docker:smoke
+      # 🧱 Buildx: needed for the GitHub Actions layer cache
+      - uses: docker/setup-buildx-action@v3
+      # 🔑 ghcr.io login with the workflow token
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      # 🐳 build the runner stage and push it under the tag and latest
+      # 📦 build the runner stage and push :<tag> and :latest
       - uses: docker/build-push-action@v6
         with:
           context: .
           target: runner
           push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=Apache-2.0
           tags: |
             ghcr.io/udawgorg/${{ github.event.repository.name }}:${{ github.ref_name }}
             ghcr.io/udawgorg/${{ github.event.repository.name }}:latest
-      # 📢 GitHub Release with generated notes
+      # 📢 GitHub Release with generated notes (tolerates a re-run)
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
