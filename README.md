@@ -3,94 +3,90 @@
  SPDX-License-Identifier: Apache-2.0
 -->
 
-# ⚡ UpDawg Fastify Service Template (`com-udawg-tpl-fastify`)
+# 🤖 UpDawg Telegram Bot Template (`com-udawg-tpl-bot`)
 
-This is the GitHub template I use to create `com-udawg-auth`, `com-udawg-api`, and `com-udawg-analytics`. `com-udawg-tpl-bot` is cloned from it too. It is derived from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) and keeps its `.devenv`, Husky, Changesets, Git Flow scripts and `npm run check`.
+This is the GitHub template I use to create `com-udawg-telegram-bot` (`telegram-bot.udawg.com`). It is derived from `com-udawg-tpl-fastify`, which is derived from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint), and keeps its `.devenv`, Husky, Changesets, Git Flow scripts and `npm run check`.
 
-The file contents follow `TEMPLATES.md` §5 in `com-udawg-infra`. Read the infra docs in the order its `README.md` gives before changing a service.
+The bot is a **stateless channel adapter**. It holds no MongoDB connection and no product logic. Profile, points, the imported balance, and activity create, join, and close are HTTP calls to `com-udawg-api` at `API_URL`. Multi-step chats keep their dialog in Redis (`redis:7-alpine`) under `dialog:telegram:<id>` with a TTL. A later Discord adapter calls the same API routes.
 
 ---
 
 ## 📑 Table of Contents
 
-- [⚡ UpDawg Fastify Service Template (`com-udawg-tpl-fastify`)](#-updawg-fastify-service-template-com-udawg-tpl-fastify)
+- [🤖 UpDawg Telegram Bot Template (`com-udawg-tpl-bot`)](#-updawg-telegram-bot-template-com-udawg-tpl-bot)
   - [📑 Table of Contents](#-table-of-contents)
-  - [🧱 1. What the Service Has](#-1-what-the-service-has)
-  - [🌱 2. Creating a Service From It](#-2-creating-a-service-from-it)
+  - [🧱 1. What Is Inside](#-1-what-is-inside)
+  - [🔀 2. Polling and Webhook](#-2-polling-and-webhook)
   - [⚙️ 3. Environment](#️-3-environment)
-  - [🧭 4. Scripts](#-4-scripts)
-  - [🐳 5. Image and Release](#-5-image-and-release)
+  - [💰 4. Amounts](#-4-amounts)
+  - [🧭 5. Scripts](#-5-scripts)
   - [📁 6. Layout](#-6-layout)
 
 ---
 
-## 🧱 1. What the Service Has
+## 🧱 1. What Is Inside
 
-| Route          | What it does                                                                     |
-| :------------- | :------------------------------------------------------------------------------- |
-| `GET /health`  | `{ "ok": true }`. The Docker `HEALTHCHECK` and Swarm use it.                     |
-| `GET /metrics` | Prometheus text from `prom-client` default metrics. Prometheus scrapes it.       |
-| `GET /ws`      | A WebSocket route (`@fastify/websocket`) that echoes each message, as a starter. |
+| File            | What it does                                                                                                           |
+| :-------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| `src/server.ts` | The Fastify service from `com-udawg-tpl-fastify`: `/health`, `/metrics` (Prometheus), the `/ws` socket and Redis.      |
+| `src/bot.ts`    | The grammY bot with `autoRetry` and `apiThrottler`, the `/start` command, and the entry point that picks poll or hook. |
+| `Dockerfile`    | Multi-stage `node:26-alpine` image. Runs `dist/bot.js` as `node`, exposes `4002`, and health-checks `/health`.         |
 
-`buildServer()` in `src/server.ts` also creates:
+## 🔀 2. Polling and Webhook
 
-- **MongoDB** (`app.mongo`): a `MongoClient` when `MONGO_URL` is set, otherwise `null`. Auth, the API and analytics set it; a channel adapter leaves it unset.
-- **Redis** (`app.redis`): an `ioredis` client that connects on its first command.
+- **Local:** `BOT_MODE` stays unset and the bot long-polls Telegram. I never run more than one long-polling copy, because Telegram hands each update to one poller only.
+- **Production:** `BOT_MODE=webhook`. The Fastify server adds `POST /telegram/webhook` and listens on `PORT` (`4002`). Telegram posts to `https://telegram-bot.udawg.com/telegram/webhook` through Cloudflare and NGINX. Webhook mode is the only mode that may run as several copies.
 
-Nothing connects at build time, so the tests and the Docker smoke run need neither database. `SIGINT` and `SIGTERM` close the app, which closes both clients, so a Swarm rolling update stops cleanly.
-
-## 🌱 2. Creating a Service From It
-
-1. On GitHub, **Use this template** → owner `UdawgOrg`, name `com-udawg-<service>`, private.
-2. Clone it into `com.udawg/`, then `npm run setup`.
-3. Set `name`, `description`, `repository`, `bugs` and `homepage` in `package.json`, the title in `.github/CITATION.cff` and `NOTICE`, and the `## 🎯 This Repository` section in `.claude/CLAUDE.md`.
-4. Set the port the service owns (`auth` 4000, `api` 4001, `telegram-bot` 4002, `analytics` 4003) in `PORT` and in the Dockerfile `EXPOSE` and `HEALTHCHECK`.
-5. Each service writes only its own database: `auth` → `auth`, `api` → `platform`, `analytics` → `analytics`.
+The service runs in stack `udawg-core` on `com-udawg-core-vps-1` and reaches Redis by its Swarm name `com-udawg-redis` on `udawg-net`.
 
 ## ⚙️ 3. Environment
 
-| Variable    | Default                  | Notes                                                             |
-| :---------- | :----------------------- | :---------------------------------------------------------------- |
-| `PORT`      | `4000`                   | The listen port. The server binds `0.0.0.0`.                      |
-| `MONGO_URL` | unset                    | `mongodb://<role>:<password>@<host>:27017/<db>?authSource=admin`. |
-| `REDIS_URL` | `redis://127.0.0.1:6379` | Redis on `com-udawg-data-vps-1` in production.                    |
+| Variable    | Local                    | Production                                         |
+| :---------- | :----------------------- | :------------------------------------------------- |
+| `BOT_TOKEN` | From my shell or `.env`  | A Swarm secret. Never committed, logged or pasted. |
+| `BOT_MODE`  | unset (long polling)     | `webhook`                                          |
+| `PORT`      | `4002`                   | `4002`                                             |
+| `REDIS_URL` | `redis://127.0.0.1:6379` | `redis://com-udawg-redis:6379`                     |
+| `API_URL`   | `http://127.0.0.1:4001`  | `http://com-udawg-api:4001`                        |
+| `MONGO_URL` | unset                    | unset: the adapter has no database                 |
 
-Amounts never pass through a JavaScript `number`: `bigint` in code, decimal strings in JSON and MongoDB. The service never holds a signing key.
+`.env.example` lists them. `.env` is git-ignored.
 
-## 🧭 4. Scripts
+## 💰 4. Amounts
 
-Every command runs through `npm run`. The blueprint scripts are kept; these are the ones this template adds:
+Commands such as `/price` and `/reserves` show values that come from the API. Every token or TRX amount is a `bigint` in TypeScript and a decimal string on the wire, never a JavaScript `number`. TRX base units (`sun`, `toSun`) and UDAWG base units (`toUdawgBase`, 6 decimals) stay separate helpers from `@udawgorg/core`. The bot never holds a key and never signs a transaction.
 
-| Script                                      | What it does                                                                                                           |
-| :------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                               | Runs `src/server.ts` under `tsx watch`.                                                                                |
-| `npm start`                                 | Runs the built `dist/server.js`.                                                                                       |
-| `npm run docker:smoke`                      | Builds the image, runs it as `udawg-smoke`, checks `/health` and `/metrics`, and removes it. `-- --keep` leaves it up. |
-| `npm run npm:deps:add -- <pkg...>`          | Adds dependencies (`-- --save-dev <pkg...>` for dev ones) without typing `npm install`.                                |
-| `npm run gh:project:status -- <n> <column>` | Moves an issue card on the UpDawg roadmap board. `gf:feature:start` and `gf:bugfix:start` call it.                     |
+## 🧭 5. Scripts
 
-`npm run check` is the gate CI runs: `tsc:typecheck`, `prettier:check`, `eslint:lint`, `layout:check`, `vitest:run`, `tsc:build`. CI then runs `npm run docker:smoke`.
+| Script                                                | What it does                                                                                           |
+| :---------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| `npm run setup`                                       | `npm clean-install`, hooks, Git Flow, then `npm run check`.                                            |
+| `npm run check`                                       | The full gate, same as CI: typecheck, format, lint, layout, tests, build. Needs no Docker.             |
+| `npm run dev`                                         | `tsx watch src/bot.ts`: long polling with reload. Start Redis first.                                   |
+| `npm run start`                                       | Runs the built `dist/bot.js`.                                                                          |
+| `npm run docker:redis:start`                          | Starts `redis:7-alpine` as `udawg-redis` on `127.0.0.1:6379`. Leave it up to watch it in Docker.       |
+| `npm run docker:redis:stop`                           | Removes `udawg-redis`.                                                                                 |
+| `npm run docker:smoke`                                | Builds the image as `udawg-smoke`, runs it in webhook mode on `4002`, checks `/health` and `/metrics`. |
+| `npm run npm:deps:add -- <pkg>`                       | Adds a dependency to `package.json` and `package-lock.json`.                                           |
+| `npm run gh:repo:create -- <owner>/<name> --template` | Creates the private repo, pushes `main` and `develop`, marks it a template.                            |
 
-## 🐳 5. Image and Release
-
-The Dockerfile is two `node:26-alpine` stages: `build` compiles `dist/` and prunes dev dependencies, and `runner` ships `dist/`, `node_modules` and `package.json` as the `node` user with a `/health` `HEALTHCHECK`.
-
-On a `v*` tag, `.github/workflows/release.yml` runs `npm run check`, pushes the `runner` stage to `ghcr.io/udawgorg/<repo>:<tag>` and `:latest`, and creates the GitHub Release. A service is private and is never published to npm. The rollout is `npm run deploy:service -- <service> <vX.Y.Z>` in `com-udawg-infra`.
-
-CI and release run in this repo for now. They move to the `reusable-ci.yml` and `reusable-release.yml` workflows in `com-udawg-infra` once those exist.
+The Redis test in `tests/integration/` runs when `REDIS_URL` is set, for example after `npm run docker:redis:start`. It answers every Bot API call locally, so it never reaches Telegram.
 
 ## 📁 6. Layout
 
 ```text
 src/
-  server.ts        # buildServer(): /health, /metrics, /ws, MongoDB, Redis; the process entry
-  index.ts         # re-exports buildServer
+├── server.ts             # Fastify: /health, /metrics, /ws, Redis
+├── bot.ts                # grammY bot and the poll-or-webhook entry point
+└── index.ts              # re-exports for tests and TypeDoc
 tests/
-  unit/            # route tests through app.inject and app.injectWS
-  consumer/        # the package entry and package.json shape
-.devenv/
-  deps/tsx/watch.mjs           # npm run dev
-  tools/docker/smoke/run.mjs   # npm run docker:smoke
-  tools/npm/deps/add.mjs       # npm run npm:deps:add
-Dockerfile         # build → runner, node:26-alpine
+├── unit/                 # server and bot, no network
+├── consumer/             # the public entry and package.json fields
+├── integration/          # /start against a live Redis (REDIS_URL)
+└── devenv/               # .devenv helper tests
+.devenv/tools/docker/     # redis/run.mjs and smoke/run.mjs
+docs/                     # TypeDoc, rebuilt by npm run docify:typedoc
+Dockerfile                # node:26-alpine, port 4002
 ```
+
+The template stays `"private": true`. `com-udawg-telegram-bot` renames the package and keeps everything else.

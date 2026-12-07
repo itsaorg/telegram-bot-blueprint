@@ -1,8 +1,9 @@
 /** ==============================================================
  * 🧪 Public API test
  * ---------------------------------------------------------------
- * The entry exports buildServer only, and package.json points
- * main, types and the root export at the built server.
+ * The entry exports buildBot and buildServer only, main and
+ * npm start point at the built bot, and the root export points
+ * at the built entry.
  *
  * HOW TO RUN:
  *   npm run vitest:run
@@ -25,15 +26,16 @@ const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.ur
 };
 
 describe("public API", () => {
-  it("exports buildServer only", () => {
-    expect(Object.keys(api)).toEqual(["buildServer"]);
+  it("exports buildBot and buildServer only", () => {
+    expect(Object.keys(api)).toEqual(["buildBot", "buildServer"]);
+    expect(typeof api.buildBot).toBe("function");
     expect(typeof api.buildServer).toBe("function");
   });
 
-  it("starts from dist/server.js and stays private", () => {
-    expect(pkg.main).toBe("dist/server.js");
+  it("starts from dist/bot.js and stays private", () => {
+    expect(pkg.main).toBe("dist/bot.js");
     expect(Object.keys(pkg.exports)).toEqual(["."]);
     expect(pkg.private).toBe(true);
-    expect(pkg.scripts.start).toBe("node dist/server.js");
+    expect(pkg.scripts.start).toBe("node dist/bot.js");
   });
 });
