@@ -376,6 +376,10 @@
 <td style="text-align:left"><code>npm run gf:release:backmerge</code></td>
 <td style="text-align:left">After a release, merges <code>main</code> back into <code>develop</code> through a pull request.</td>
 </tr>
+<tr>
+<td style="text-align:left"><code>npm run gh:release:status -- [vX.Y.Z] [--watch]</code></td>
+<td style="text-align:left">Reports the <code>release.yml</code> run, the GitHub Release and the GHCR image tag for a version.</td>
+</tr>
 </tbody>
 </table>
 <pre><code class="mermaid">flowchart TB
@@ -392,7 +396,7 @@
         S6["gf:feature:start · publish · finish"]:::flow
         S7["gf:release:start · publish · finish"]:::flow
         S8["git:tag:version · git:tag:verify"]:::flow
-        S9["gf:release:backmerge"]:::flow
+        S9["gf:release:backmerge · gh:release:status"]:::flow
     end
     subgraph REPO["🏗️ Repository"]
         S10["gh:repo:create · gh:repo:rename"]:::repo
@@ -473,6 +477,7 @@
 <li><code>npm run gf:release:start -- &lt;x.y.z&gt;</code> from a clean <code>develop</code>, then <code>npm run changeset:version</code> and commit.</li>
 <li><code>npm run gf:release:publish</code> opens the release pull request into <code>main</code>. After CI, <code>npm run gf:release:finish -- --allow-unapproved --merge</code> merges it.</li>
 <li>On <code>main</code>, <code>npm run git:tag:version -- --push</code> pushes <code>v&lt;x.y.z&gt;</code>. <code>release.yml</code> runs <code>git:tag:verify</code>, <code>check</code> and <code>docker:smoke</code>, pushes <code>ghcr.io/udawgorg/&lt;repo&gt;:v&lt;x.y.z&gt;</code> and <code>:latest</code> with OCI labels, and creates the GitHub Release.</li>
+<li><code>npm run gh:release:status -- --watch</code> waits for <code>release.yml</code> and confirms the run, the GitHub Release and the image tag.</li>
 <li><code>npm run gf:release:backmerge</code> merges <code>main</code> back into <code>develop</code> with a merge commit, so develop carries the version and the changelog.</li>
 </ol>
 <pre><code class="mermaid">sequenceDiagram
