@@ -15,23 +15,84 @@
 <h1 id="🤖-updawg-telegram-bot-template-" class="tsd-anchor-link">🤖 UpDawg Telegram Bot Template (<code>com-udawg-tpl-bot-telegram</code>)<a href="#🤖-updawg-telegram-bot-template-" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
 <p>This is the GitHub template I use to create <code>com-udawg-telegram-bot</code> (<code>telegram-bot.udawg.com</code>). Until v0.1.0 it was named <code>com-udawg-tpl-bot</code>; GitHub still redirects that name. It is derived from <code>com-udawg-tpl-fastify</code>, which is derived from <a href="https://github.com/itsaorg/ts-blueprint"><code>itsaorg/ts-blueprint</code></a>, and keeps its <code>.devenv</code>, Husky, Changesets, Git Flow scripts and <code>npm run check</code>.</p>
 <p>The bot is a <strong>stateless channel adapter</strong>. It holds no MongoDB connection and no product logic. Profile, points, the imported balance, and activity create, join, and close are HTTP calls to <code>com-udawg-api</code> at <code>API_URL</code>. Multi-step chats keep their dialog in Redis (<code>redis:7-alpine</code>) under <code>dialog:telegram:&lt;id&gt;</code> with a TTL. A later Discord adapter calls the same API routes.</p>
+<p>The file contents follow <code>TEMPLATES.md</code> §6 in <code>com-udawg-infra</code>. I read the infra docs in the order its <code>README.md</code> gives before I change the bot.</p>
 <hr>
 <h2 id="📑-table-of-contents" class="tsd-anchor-link">📑 Table of Contents<a href="#📑-table-of-contents" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li><a href="#-updawg-telegram-bot-template-com-udawg-tpl-bot-telegram">🤖 UpDawg Telegram Bot Template (<code>com-udawg-tpl-bot-telegram</code>)</a>
 <ul>
 <li><a href="#-table-of-contents">📑 Table of Contents</a></li>
-<li><a href="#-1-what-is-inside">🧱 1. What Is Inside</a></li>
-<li><a href="#-2-polling-and-webhook">🔀 2. Polling and Webhook</a></li>
-<li><a href="#%EF%B8%8F-3-environment">⚙️ 3. Environment</a></li>
-<li><a href="#-4-amounts">💰 4. Amounts</a></li>
-<li><a href="#-5-scripts">🧭 5. Scripts</a></li>
-<li><a href="#-6-layout">📁 6. Layout</a></li>
+<li><a href="#-1-where-the-template-sits">🌳 1. Where the Template Sits</a></li>
+<li><a href="#%EF%B8%8F-2-where-the-bot-runs">🗺️ 2. Where the Bot Runs</a></li>
+<li><a href="#-3-what-is-inside">🧱 3. What Is Inside</a></li>
+<li><a href="#-4-how-a-message-flows">💬 4. How a Message Flows</a></li>
+<li><a href="#-5-polling-and-webhook">🔀 5. Polling and Webhook</a></li>
+<li><a href="#-6-dialog-state-in-redis">🧠 6. Dialog State in Redis</a></li>
+<li><a href="#-7-rules-the-bot-keeps">🔒 7. Rules the Bot Keeps</a></li>
+<li><a href="#-8-amounts">💰 8. Amounts</a></li>
+<li><a href="#%EF%B8%8F-9-environment">⚙️ 9. Environment</a></li>
+<li><a href="#-10-creating-a-bot-from-it">🌱 10. Creating a Bot From It</a></li>
+<li><a href="#-11-scripts">🧭 11. Scripts</a></li>
+<li><a href="#-12-image-and-smoke-run">🐳 12. Image and Smoke Run</a></li>
+<li><a href="#-13-tests-and-ci">🧪 13. Tests and CI</a></li>
+<li><a href="#-14-release">🚀 14. Release</a></li>
+<li><a href="#-15-git-flow">🌿 15. Git Flow</a></li>
+<li><a href="#-16-layout">📁 16. Layout</a></li>
 </ul>
 </li>
 </ul>
 <hr>
-<h2 id="🧱-1-what-is-inside" class="tsd-anchor-link">🧱 1. What Is Inside<a href="#🧱-1-what-is-inside" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<h2 id="🌳-1-where-the-template-sits" class="tsd-anchor-link">🌳 1. Where the Template Sits<a href="#🌳-1-where-the-template-sits" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The blueprint gives the tooling, tpl-fastify gives the service, and this template adds the Telegram adapter. <code>com-udawg-telegram-bot</code> is created from it with GitHub <strong>Use this template</strong>.</p>
+<pre><code class="mermaid">flowchart LR
+    BP["📦 itsaorg/ts-blueprint<br/>.devenv · Husky · Changesets · Git Flow"]:::blueprint
+    FST["⚡ com-udawg-tpl-fastify<br/>health · metrics · ws · Redis"]:::template
+    BOT["🤖 com-udawg-tpl-bot-telegram<br/>grammY adapter, no database"]:::template
+    TG["💬 com-udawg-telegram-bot<br/>:4002 · Redis only"]:::service
+    DSC["🎮 Discord adapter<br/>later, same API routes"]:::later
+
+    BP --> FST --> BOT --> TG
+    BOT -. "same pattern" .-> DSC
+
+    classDef blueprint fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    classDef template fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef service fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef later fill:#f1f5f9,stroke:#64748b,color:#334155,stroke-dasharray:4 3
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🗺️-2-where-the-bot-runs" class="tsd-anchor-link">🗺️ 2. Where the Bot Runs<a href="#🗺️-2-where-the-bot-runs" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The bot runs in stack <code>udawg-core</code> on <code>com-udawg-core-vps-1</code>, beside <code>auth</code> and <code>api</code>. Telegram reaches it through Cloudflare and NGINX on the edge droplet. It reaches Redis by its Swarm name <code>com-udawg-redis</code> on <code>udawg-net</code>, and it never talks to MongoDB.</p>
+<pre><code class="mermaid">flowchart TB
+    TGAPI["✈️ Telegram Bot API"]:::external
+    CF["☁️ Cloudflare WAF"]:::edge
+    subgraph EDGE["com-udawg-edge-vps-1"]
+        NGX["🌐 NGINX<br/>telegram-bot.udawg.com"]:::edge
+    end
+    subgraph CORE["com-udawg-core-vps-1 · Swarm manager"]
+        BOT["🤖 telegram-bot :4002"]:::service
+        API["⚙️ api :4001"]:::service
+    end
+    subgraph DATA["com-udawg-data-vps-1"]
+        RDS[("🟥 redis:7-alpine<br/>dialog:telegram:*")]:::data
+        MDB[("🍃 mongo:7<br/>no access from the bot")]:::off
+    end
+    PROM["📊 Prometheus · monitor VPS"]:::monitor
+
+    TGAPI -- "POST /telegram/webhook" --> CF --> NGX --> BOT
+    BOT -- "HTTP · WS" --> API
+    BOT --> RDS
+    API --> MDB
+    PROM -. "GET /metrics" .-> BOT
+
+    classDef external fill:#e0e7ff,stroke:#4f46e5,color:#312e81
+    classDef edge fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef service fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef data fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef off fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 3
+    classDef monitor fill:#fce7f3,stroke:#db2777,color:#831843
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🧱-3-what-is-inside" class="tsd-anchor-link">🧱 3. What Is Inside<a href="#🧱-3-what-is-inside" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <table>
 <thead>
 <tr>
@@ -42,11 +103,15 @@
 <tbody>
 <tr>
 <td style="text-align:left"><code>src/server.ts</code></td>
-<td style="text-align:left">The Fastify service from <code>com-udawg-tpl-fastify</code>: <code>/health</code>, <code>/metrics</code> (Prometheus), the <code>/ws</code> socket and Redis.</td>
+<td style="text-align:left">The Fastify service from <code>com-udawg-tpl-fastify</code>, unchanged: <code>/health</code>, <code>/metrics</code>, the <code>/ws</code> socket and a lazy Redis.</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>src/bot.ts</code></td>
-<td style="text-align:left">The grammY bot with <code>autoRetry</code> and <code>apiThrottler</code>, the <code>/start</code> command, and the entry point that picks poll or hook.</td>
+<td style="text-align:left"><code>buildBot()</code>: grammY with <code>autoRetry</code> and <code>apiThrottler</code>, <code>/start</code>, and the entry point that picks poll or webhook.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>src/index.ts</code></td>
+<td style="text-align:left">Re-exports <code>buildBot</code> and <code>buildServer</code> for tests and TypeDoc.</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>Dockerfile</code></td>
@@ -54,13 +119,126 @@
 </tr>
 </tbody>
 </table>
-<h2 id="🔀-2-polling-and-webhook" class="tsd-anchor-link">🔀 2. Polling and Webhook<a href="#🔀-2-polling-and-webhook" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="mermaid">flowchart LR
+    ENTRY["▶️ dist/bot.js entry"]:::entry
+    BB["🤖 buildBot()<br/>grammY · autoRetry · apiThrottler"]:::bot
+    BS["⚡ buildServer()<br/>/health · /metrics · /ws"]:::server
+    CMD["/start handler"]:::bot
+    R[("🟥 Redis client<br/>lazyConnect")]:::data
+    HOOK["POST /telegram/webhook"]:::server
+
+    ENTRY --> BB & BS
+    BB --> CMD --> R
+    BS --> HOOK
+    HOOK -. "webhookCallback(bot)" .-> BB
+
+    classDef entry fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    classDef bot fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef server fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef data fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+</code><button type="button">Copy</button></pre>
+
+<h2 id="💬-4-how-a-message-flows" class="tsd-anchor-link">💬 4. How a Message Flows<a href="#💬-4-how-a-message-flows" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>A user's command reaches the bot, the bot keeps the chat step in Redis, and any product action is a call to <code>com-udawg-api</code>. The API owns the data; the bot only formats the answer. Live updates (an activity closing, a balance change) come back over the API's WebSocket.</p>
+<pre><code class="mermaid">sequenceDiagram
+    autonumber
+    actor U as 🧑 Telegram user
+    participant T as ✈️ Telegram
+    participant B as 🤖 telegram-bot
+    participant R as 🟥 Redis
+    participant A as ⚙️ com-udawg-api
+
+    U->>T: /start
+    T->>B: POST /telegram/webhook (update)
+    B->>R: SET dialog:telegram:<id> "start" EX 600
+    B->>T: sendMessage "UpDawg bot is online."
+    T-->>U: reply
+    U->>T: /profile (a later command)
+    T->>B: update
+    B->>A: GET profile route (API-04, HTTP)
+    A-->>B: profile JSON, amounts as strings
+    B->>T: sendMessage (formatted)
+    A--)B: WS event (activity closed)
+    B->>T: sendMessage (notification)
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🔀-5-polling-and-webhook" class="tsd-anchor-link">🔀 5. Polling and Webhook<a href="#🔀-5-polling-and-webhook" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li><strong>Local:</strong> <code>BOT_MODE</code> stays unset and the bot long-polls Telegram. I never run more than one long-polling copy, because Telegram hands each update to one poller only.</li>
-<li><strong>Production:</strong> <code>BOT_MODE=webhook</code>. The Fastify server adds <code>POST /telegram/webhook</code> and listens on <code>PORT</code> (<code>4002</code>). Telegram posts to <code>https://telegram-bot.udawg.com/telegram/webhook</code> through Cloudflare and NGINX. Webhook mode is the only mode that may run as several copies.</li>
+<li><strong>Production:</strong> <code>BOT_MODE=webhook</code>. The Fastify server adds <code>POST /telegram/webhook</code> and listens on <code>PORT</code> (<code>4002</code>). Telegram posts to <code>https://telegram-bot.udawg.com/telegram/webhook</code>. Webhook mode is the only mode that may run as several copies.</li>
 </ul>
-<p>The service runs in stack <code>udawg-core</code> on <code>com-udawg-core-vps-1</code> and reaches Redis by its Swarm name <code>com-udawg-redis</code> on <code>udawg-net</code>.</p>
-<h2 id="⚙️-3-environment" class="tsd-anchor-link">⚙️ 3. Environment<a href="#⚙️-3-environment" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="mermaid">flowchart TD
+    START(["🚀 node dist/bot.js"]):::entry
+    MODE{"BOT_MODE = webhook?"}:::decide
+    POLL["🔁 bot.start()<br/>long polling · one copy only"]:::local
+    HOOK["🌐 app.post /telegram/webhook<br/>app.listen :4002 · many copies OK"]:::prod
+    STOP(["🛑 SIGINT / SIGTERM<br/>bot.stop · app.close · redis.disconnect"]):::stop
+
+    START --> MODE
+    MODE -- "no (local)" --> POLL --> STOP
+    MODE -- "yes (production)" --> HOOK --> STOP
+
+    classDef entry fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    classDef decide fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef local fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef prod fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef stop fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🧠-6-dialog-state-in-redis" class="tsd-anchor-link">🧠 6. Dialog State in Redis<a href="#🧠-6-dialog-state-in-redis" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>A multi-step chat stores its current step under <code>dialog:telegram:&lt;telegram user id&gt;</code>. Every write sets a TTL (600 seconds for <code>/start</code>), so an abandoned chat cleans itself up. An update without <code>from.id</code> writes nothing. The key holds a step name, never an amount or a secret.</p>
+<pre><code class="mermaid">stateDiagram-v2
+    direction LR
+    [*] --> Empty: no key
+    Empty --> Step: /start · SET … EX 600
+    Step --> Step: next command · SET … EX 600
+    Step --> Empty: TTL expires
+    Step --> Empty: dialog done · DEL
+    Empty --> Empty: update without from.id (skipped)
+
+    classDef empty fill:#f1f5f9,stroke:#64748b,color:#334155
+    classDef step fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class Empty empty
+    class Step step
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🔒-7-rules-the-bot-keeps" class="tsd-anchor-link">🔒 7. Rules the Bot Keeps<a href="#🔒-7-rules-the-bot-keeps" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="mermaid">flowchart LR
+    BOT["🤖 telegram-bot"]:::bot
+    R1["🚫 No MongoDB<br/>MONGO_URL stays unset"]:::rule
+    R2["🔁 Product logic is an API call<br/>never a copy"]:::rule
+    R3["🔑 BOT_TOKEN from env or Swarm secret<br/>never committed or logged"]:::rule
+    R4["🧍 One poller at a time<br/>production uses the webhook"]:::rule
+    R5["🔐 No signing key<br/>non-custodial (D2)"]:::rule
+    R6["💯 Amounts are bigint or strings<br/>never number (D14)"]:::rule
+
+    BOT --- R1 & R2 & R3 & R4 & R5 & R6
+
+    classDef bot fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef rule fill:#fce7f3,stroke:#db2777,color:#831843
+</code><button type="button">Copy</button></pre>
+
+<h2 id="💰-8-amounts" class="tsd-anchor-link">💰 8. Amounts<a href="#💰-8-amounts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Commands such as <code>/price</code> and <code>/reserves</code> show values that come from the API. Every token or TRX amount is a <code>bigint</code> in TypeScript and a decimal string on the wire, never a JavaScript <code>number</code>: raw UDAWG balances reach about 2.4 × 10²⁶. TRX base units (<code>sun</code>, <code>toSun</code>) and UDAWG base units (<code>toUdawgBase</code>, 6 decimals) stay separate helpers from <code>@udawgorg/core</code>. The bot never holds a key and never signs a transaction.</p>
+<pre><code class="mermaid">flowchart LR
+    API["⚙️ API JSON<br/>&quot;240000000000000000000000000&quot;"]:::wire
+    PARSE["BigInt(value)"]:::code
+    TRX["toSun · TRX (6 dp)"]:::trx
+    UDG["toUdawgBase · UDAWG (6 dp)"]:::udawg
+    FMT["format for the chat<br/>string, no float"]:::code
+    NO["❌ Number(value)<br/>loses precision"]:::bad
+
+    API --> PARSE --> TRX & UDG --> FMT
+    API -. "never" .-> NO
+
+    classDef wire fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef code fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    classDef trx fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef udawg fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef bad fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 3
+</code><button type="button">Copy</button></pre>
+
+<h2 id="⚙️-9-environment" class="tsd-anchor-link">⚙️ 9. Environment<a href="#⚙️-9-environment" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <table>
 <thead>
 <tr>
@@ -103,9 +281,45 @@
 </tbody>
 </table>
 <p><code>.env.example</code> lists them. <code>.env</code> is git-ignored.</p>
-<h2 id="💰-4-amounts" class="tsd-anchor-link">💰 4. Amounts<a href="#💰-4-amounts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>Commands such as <code>/price</code> and <code>/reserves</code> show values that come from the API. Every token or TRX amount is a <code>bigint</code> in TypeScript and a decimal string on the wire, never a JavaScript <code>number</code>. TRX base units (<code>sun</code>, <code>toSun</code>) and UDAWG base units (<code>toUdawgBase</code>, 6 decimals) stay separate helpers from <code>@udawgorg/core</code>. The bot never holds a key and never signs a transaction.</p>
-<h2 id="🧭-5-scripts" class="tsd-anchor-link">🧭 5. Scripts<a href="#🧭-5-scripts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="mermaid">flowchart LR
+    subgraph LOCAL["💻 Local"]
+        ENV[".env (git-ignored)"]:::local
+        RL[("udawg-redis<br/>127.0.0.1:6379")]:::data
+    end
+    subgraph PROD["🐳 stack udawg-core"]
+        SEC["🔑 Swarm secret BOT_TOKEN"]:::prod
+        STK["stack.core.yml env<br/>BOT_MODE · PORT · REDIS_URL · API_URL"]:::prod
+    end
+    APP["🤖 process.env"]:::app
+
+    ENV --> APP
+    RL -.-> APP
+    SEC --> APP
+    STK --> APP
+
+    classDef local fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef prod fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef data fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef app fill:#fef3c7,stroke:#d97706,color:#78350f
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🌱-10-creating-a-bot-from-it" class="tsd-anchor-link">🌱 10. Creating a Bot From It<a href="#🌱-10-creating-a-bot-from-it" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="mermaid">flowchart LR
+    A["1️⃣ Use this template<br/>→ com-udawg-telegram-bot"]:::step
+    B["2️⃣ Rename the package<br/>NOTICE · CITATION · README"]:::step
+    C["3️⃣ npm run setup"]:::step
+    D["4️⃣ Add commands<br/>each calls com-udawg-api"]:::step
+    E["5️⃣ npm run check<br/>npm run docker:smoke"]:::step
+    F["6️⃣ v0.1.0 release<br/>image on ghcr.io"]:::done
+
+    A --> B --> C --> D --> E --> F
+
+    classDef step fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
+</code><button type="button">Copy</button></pre>
+
+<p>The new repository keeps everything else. Its image becomes <code>ghcr.io/udawgorg/com-udawg-telegram-bot</code>, which <code>stack.core.yml</code> in <code>com-udawg-infra</code> deploys.</p>
+<h2 id="🧭-11-scripts" class="tsd-anchor-link">🧭 11. Scripts<a href="#🧭-11-scripts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <table>
 <thead>
 <tr>
@@ -147,19 +361,161 @@
 <td style="text-align:left">Adds a dependency to <code>package.json</code> and <code>package-lock.json</code>.</td>
 </tr>
 <tr>
+<td style="text-align:left"><code>npm run gh:repo:create -- &lt;owner&gt;/&lt;name&gt; --template</code></td>
+<td style="text-align:left">Creates the private repo, pushes <code>main</code> and <code>develop</code>, marks it a template.</td>
+</tr>
+<tr>
 <td style="text-align:left"><code>npm run gh:repo:rename -- &lt;new-name&gt;</code></td>
 <td style="text-align:left">Renames the GitHub repository and points <code>origin</code> at it.</td>
 </tr>
 <tr>
-<td style="text-align:left"><code>npm run gh:repo:create -- &lt;owner&gt;/&lt;name&gt; --template</code></td>
-<td style="text-align:left">Creates the private repo, pushes <code>main</code> and <code>develop</code>, marks it a template.</td>
+<td style="text-align:left"><code>npm run git:tag:verify -- &lt;tag&gt;</code></td>
+<td style="text-align:left">Fails unless the tag equals <code>v</code> + the <code>package.json</code> version.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>npm run gf:release:backmerge</code></td>
+<td style="text-align:left">After a release, merges <code>main</code> back into <code>develop</code> through a pull request.</td>
 </tr>
 </tbody>
 </table>
-<p>The Redis test in <code>tests/integration/</code> runs when <code>REDIS_URL</code> is set, for example after <code>npm run docker:redis:start</code>. It answers every Bot API call locally, so it never reaches Telegram.</p>
-<h2 id="📁-6-layout" class="tsd-anchor-link">📁 6. Layout<a href="#📁-6-layout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="mermaid">flowchart TB
+    subgraph DAILY["🛠️ Daily"]
+        S1["setup"]:::daily
+        S2["dev"]:::daily
+        S3["check"]:::daily
+    end
+    subgraph DOCKER["🐳 Docker Desktop"]
+        S4["docker:redis:start / stop"]:::docker
+        S5["docker:smoke"]:::docker
+    end
+    subgraph FLOW["🌿 Git Flow"]
+        S6["gf:feature:start · publish · finish"]:::flow
+        S7["gf:release:start · publish · finish"]:::flow
+        S8["git:tag:version · git:tag:verify"]:::flow
+        S9["gf:release:backmerge"]:::flow
+    end
+    subgraph REPO["🏗️ Repository"]
+        S10["gh:repo:create · gh:repo:rename"]:::repo
+        S11["npm:deps:add"]:::repo
+    end
+    S2 -. "needs" .-> S4
+
+    classDef daily fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef docker fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef flow fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef repo fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🐳-12-image-and-smoke-run" class="tsd-anchor-link">🐳 12. Image and Smoke Run<a href="#🐳-12-image-and-smoke-run" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The image builds <code>dist/</code> with dev dependencies (<code>npm clean-install --ignore-scripts</code>, because <code>prepare</code> needs <code>.devenv/</code>), then ships only <code>dist/</code>, the production <code>node_modules</code> and <code>package.json</code>, running as <code>node</code>. <code>npm run docker:smoke</code> proves it boots on its own.</p>
+<pre><code class="mermaid">sequenceDiagram
+    autonumber
+    participant S as 🧭 docker:smoke
+    participant D as 🐳 Docker Desktop
+    participant C as 🤖 udawg-smoke container
+
+    S->>D: build -t udawg-smoke .
+    S->>D: run -p 4002:4002 BOT_MODE=webhook BOT_TOKEN=placeholder
+    D->>C: node dist/bot.js
+    loop until ready (30 tries)
+        S->>C: GET /health
+    end
+    C-->>S: 200 { "ok": true }
+    S->>C: GET /metrics
+    C-->>S: Prometheus text
+    S->>D: rm -f udawg-smoke
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🧪-13-tests-and-ci" class="tsd-anchor-link">🧪 13. Tests and CI<a href="#🧪-13-tests-and-ci" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Folder</th>
+<th style="text-align:left">What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>tests/unit/</code></td>
+<td style="text-align:left">The server routes and <code>buildBot()</code>, with no network.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>tests/consumer/</code></td>
+<td style="text-align:left">The public entry and the <code>package.json</code> fields.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>tests/integration/</code></td>
+<td style="text-align:left"><code>/start</code> against a live Redis when <code>REDIS_URL</code> is set. Telegram is answered local.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>tests/devenv/</code></td>
+<td style="text-align:left">The <code>.devenv</code> helpers.</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="mermaid">flowchart LR
+    PR["🔀 push or pull request<br/>main · develop"]:::trigger
+    SETUP["🧰 setup<br/>.nvmrc · npm clean-install"]:::step
+    CHECK["✅ npm run check<br/>tsc · prettier · eslint · layout · vitest · build"]:::step
+    SMOKE["🐳 npm run docker:smoke"]:::step
+    OK(["🟢 mergeable"]):::ok
+
+    PR --> SETUP --> CHECK --> SMOKE --> OK
+
+    classDef trigger fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    classDef step fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🚀-14-release" class="tsd-anchor-link">🚀 14. Release<a href="#🚀-14-release" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>The template ships a private Docker image, never an npm package.</p>
+<ol>
+<li><code>npm run gf:release:start -- &lt;x.y.z&gt;</code> from a clean <code>develop</code>, then <code>npm run changeset:version</code> and commit.</li>
+<li><code>npm run gf:release:publish</code> opens the release pull request into <code>main</code>. After CI, <code>npm run gf:release:finish -- --allow-unapproved --merge</code> merges it.</li>
+<li>On <code>main</code>, <code>npm run git:tag:version -- --push</code> pushes <code>v&lt;x.y.z&gt;</code>. <code>release.yml</code> runs <code>git:tag:verify</code>, <code>check</code> and <code>docker:smoke</code>, pushes <code>ghcr.io/udawgorg/&lt;repo&gt;:v&lt;x.y.z&gt;</code> and <code>:latest</code> with OCI labels, and creates the GitHub Release.</li>
+<li><code>npm run gf:release:backmerge</code> merges <code>main</code> back into <code>develop</code> with a merge commit, so develop carries the version and the changelog.</li>
+</ol>
+<pre><code class="mermaid">sequenceDiagram
+    autonumber
+    participant M as 🧑 @astitvsingh
+    participant G as 🐙 GitHub
+    participant W as 🚀 release.yml
+    participant R as 📦 ghcr.io/udawgorg
+
+    M->>G: gf:release:start · changeset:version · gf:release:publish
+    G-->>M: release PR into main, CI green
+    M->>G: gf:release:finish (merge commit)
+    M->>G: git:tag:version --push (v x.y.z)
+    G->>W: tag push
+    W->>W: git:tag:verify · check · docker:smoke
+    W->>R: push :vX.Y.Z and :latest (OCI labels)
+    W->>G: GitHub Release with notes
+    M->>G: gf:release:backmerge (main → develop PR, merge commit)
+</code><button type="button">Copy</button></pre>
+
+<h2 id="🌿-15-git-flow" class="tsd-anchor-link">🌿 15. Git Flow<a href="#🌿-15-git-flow" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>Every change starts from an issue, lands on <code>develop</code> through a feature branch and a pull request merged with a merge commit, and reaches <code>main</code> through a release. Only <code>main</code> and <code>develop</code> stay.</p>
+<pre><code class="mermaid">gitGraph
+    commit id: "Initial commit"
+    branch develop
+    checkout develop
+    branch feature/7-docs
+    checkout feature/7-docs
+    commit id: "docs: diagrams"
+    checkout develop
+    merge feature/7-docs id: "PR merge"
+    branch release/0.1.0
+    checkout release/0.1.0
+    commit id: "chore: version 0.1.0"
+    checkout main
+    merge release/0.1.0 id: "v0.1.0" tag: "v0.1.0"
+    checkout develop
+    merge main id: "back-merge"
+</code><button type="button">Copy</button></pre>
+
+<h2 id="📁-16-layout" class="tsd-anchor-link">📁 16. Layout<a href="#📁-16-layout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <pre><code class="text">src/
-├── server.ts             # Fastify: /health, /metrics, /ws, Redis
+├── server.ts             # Fastify: /health, /metrics, /ws, lazy Redis
 ├── bot.ts                # grammY bot and the poll-or-webhook entry point
 └── index.ts              # re-exports for tests and TypeDoc
 tests/
@@ -167,9 +523,27 @@ tests/
 ├── consumer/             # the public entry and package.json fields
 ├── integration/          # /start against a live Redis (REDIS_URL)
 └── devenv/               # .devenv helper tests
-.devenv/tools/docker/     # redis/run.mjs and smoke/run.mjs
+.devenv/tools/
+├── docker/               # redis/run.mjs and smoke/run.mjs
+├── gh/repo/              # create.mjs and rename.mjs
+├── git/verify-tag.mjs    # the release tag check
+└── git-flow/release/     # start, publish, finish and backmerge
+.github/workflows/        # ci.yml and release.yml
 docs/                     # TypeDoc, rebuilt by npm run docify:typedoc
 Dockerfile                # node:26-alpine, port 4002
+</code><button type="button">Copy</button></pre>
+
+<pre><code class="mermaid">flowchart LR
+    SRC["📂 src/"]:::src --> DIST["🏗️ dist/<br/>tsc:build"]:::build --> IMG["🐳 image<br/>runner stage"]:::img
+    TESTS["🧪 tests/"]:::test -. "vitest" .-> SRC
+    DEV["🧰 .devenv/"]:::tool -. "npm run …" .-> SRC
+    WF["⚙️ .github/workflows/"]:::tool -. "CI · release" .-> IMG
+
+    classDef src fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef build fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef img fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef test fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef tool fill:#ede9fe,stroke:#7c3aed,color:#3b0764
 </code><button type="button">Copy</button></pre>
 
 <p>The template stays <code>&quot;private&quot;: true</code>. <code>com-udawg-telegram-bot</code> renames the package and keeps everything else.</p>
@@ -191,12 +565,22 @@ Dockerfile                # node:26-alpine, port 4002
 <div class="tsd-accordion-details"><a href="#🤖-updawg-telegram-bot-template-"><span>🤖 <wbr/>Up<wbr/>Dawg <wbr/>Telegram <wbr/>Bot <wbr/>Template ()</span></a>
 <ul>
 <li><a href="#📑-table-of-contents"><span>📑 <wbr/>Table of <wbr/>Contents</span></a></li>
-<li><a href="#🧱-1-what-is-inside"><span>🧱 1. <wbr/>What <wbr/>Is <wbr/>Inside</span></a></li>
-<li><a href="#🔀-2-polling-and-webhook"><span>🔀 2. <wbr/>Polling and <wbr/>Webhook</span></a></li>
-<li><a href="#⚙️-3-environment"><span>⚙️ 3. <wbr/>Environment</span></a></li>
-<li><a href="#💰-4-amounts"><span>💰 4. <wbr/>Amounts</span></a></li>
-<li><a href="#🧭-5-scripts"><span>🧭 5. <wbr/>Scripts</span></a></li>
-<li><a href="#📁-6-layout"><span>📁 6. <wbr/>Layout</span></a></li></ul></div></details></div>
+<li><a href="#🌳-1-where-the-template-sits"><span>🌳 1. <wbr/>Where the <wbr/>Template <wbr/>Sits</span></a></li>
+<li><a href="#🗺️-2-where-the-bot-runs"><span>🗺️ 2. <wbr/>Where the <wbr/>Bot <wbr/>Runs</span></a></li>
+<li><a href="#🧱-3-what-is-inside"><span>🧱 3. <wbr/>What <wbr/>Is <wbr/>Inside</span></a></li>
+<li><a href="#💬-4-how-a-message-flows"><span>💬 4. <wbr/>How a <wbr/>Message <wbr/>Flows</span></a></li>
+<li><a href="#🔀-5-polling-and-webhook"><span>🔀 5. <wbr/>Polling and <wbr/>Webhook</span></a></li>
+<li><a href="#🧠-6-dialog-state-in-redis"><span>🧠 6. <wbr/>Dialog <wbr/>State in <wbr/>Redis</span></a></li>
+<li><a href="#🔒-7-rules-the-bot-keeps"><span>🔒 7. <wbr/>Rules the <wbr/>Bot <wbr/>Keeps</span></a></li>
+<li><a href="#💰-8-amounts"><span>💰 8. <wbr/>Amounts</span></a></li>
+<li><a href="#⚙️-9-environment"><span>⚙️ 9. <wbr/>Environment</span></a></li>
+<li><a href="#🌱-10-creating-a-bot-from-it"><span>🌱 10. <wbr/>Creating a <wbr/>Bot <wbr/>From <wbr/>It</span></a></li>
+<li><a href="#🧭-11-scripts"><span>🧭 11. <wbr/>Scripts</span></a></li>
+<li><a href="#🐳-12-image-and-smoke-run"><span>🐳 12. <wbr/>Image and <wbr/>Smoke <wbr/>Run</span></a></li>
+<li><a href="#🧪-13-tests-and-ci"><span>🧪 13. <wbr/>Tests and <wbr/>CI</span></a></li>
+<li><a href="#🚀-14-release"><span>🚀 14. <wbr/>Release</span></a></li>
+<li><a href="#🌿-15-git-flow"><span>🌿 15. <wbr/>Git <wbr/>Flow</span></a></li>
+<li><a href="#📁-16-layout"><span>📁 16. <wbr/>Layout</span></a></li></ul></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="modules.html">com-udawg-tpl-bot-telegram</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
