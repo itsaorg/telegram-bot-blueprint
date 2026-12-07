@@ -2,7 +2,8 @@
 # 🐳 Dockerfile — multi-stage node:26-alpine service image
 # =============================================================================
 # 📌 Purpose: build dist/ with dev dependencies, then ship only dist/, the
-#    production node_modules and package.json, running as the node user.
+#    production node_modules and package.json, running the Telegram bot
+#    (dist/bot.js) on port 4002 as the node user.
 # ▶️ Example: npm run docker:smoke
 # Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 # SPDX-License-Identifier: Apache-2.0
@@ -22,6 +23,6 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./
 USER node
-EXPOSE 4000
-HEALTHCHECK CMD wget -qO- http://127.0.0.1:4000/health || exit 1
-CMD ["node", "dist/server.js"]
+EXPOSE 4002
+HEALTHCHECK CMD wget -qO- http://127.0.0.1:4002/health || exit 1
+CMD ["node", "dist/bot.js"]

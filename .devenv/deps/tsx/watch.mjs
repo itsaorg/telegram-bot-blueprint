@@ -28,5 +28,5 @@ import { forwardedArgs, runTool } from "../../lib/tool-lib.mjs";
 process.exitCode = runTool({
   label: "dev",
   bin: "tsx",
-  args: ["watch"].concat(forwardedArgs(), ["src/server.ts"]),
+  args: ["watch"].concat(forwardedArgs(), ["src/bot.ts"]),
 });

@@ -19,7 +19,17 @@ Before I change code or architecture, I read `com-udawg-infra/README.md`, then i
 
 ## 🧭 Script-First Execution
 
-I run every workflow through `npm run <script>` or a `.devenv` helper listed in `KT.md`. I never run raw `npx`, `git tag`, `docker`, `tronbox`, or `npm ci`.
+I run every command in a repository only through `npm run <script>` or a `./.devenv` script. I never type a raw tool command: not `npx`, `git tag`, `git checkout -b`, `git flow`, `docker`, `tronbox`, `hardhat`, `gh`, `npm ci`, `pnpm`, `yarn`, or `bun`. Read-only inspection (`git status`, `git log`, `git diff`, reading files) is the only exception.
+
+When a repository needs a command that no script covers yet, I add the script first and use it after:
+
+1. I put it at `.devenv/<deps|tools|utils>/<area>/<topic>/<action>.mjs`, next to its siblings.
+2. It opens with the blueprint header block: an emoji title, what it does, a `HOW TO RUN:` example, and the Apache-2.0 license lines.
+3. It runs commands through `.devenv/lib/tool-lib.mjs` (`run`, `forwardedArgs`, `logGo`, `logOk`, `logSkip`), takes its arguments after `--`, and exits non-zero on failure.
+4. I add an `npm run` entry named `<area>:<topic>:<action>` that calls `node .devenv/...`.
+5. I list it in `KT.md` §2 and, when it is shared by every repository, in `TEMPLATES.md` §2.
+
+A script lands through the same issue, branch, and pull request as any other change.
 
 ```bash
 npm run setup                                   # install and hooks
@@ -52,12 +62,11 @@ Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 SPDX-License-Identifier: Apache-2.0
 ```
 
-## 🎯 This Repository: `com-udawg-tpl-fastify`
+## 🎯 This Repository: `com-udawg-tpl-bot-telegram`
 
-- This template creates `auth`, `api`, and `analytics`. Each service writes only its own database (`auth`, `platform`, `analytics`). `MONGO_URL` uses `authSource=admin`.
-- `/health` and `/metrics` stay on every service. I run `npm run docker:smoke` before I publish a pull request that touches the Dockerfile.
-- Amounts are `bigint` in code and decimal strings in JSON and MongoDB. A route that returns an amount never returns a JavaScript number.
-- The server never holds a signing key. Wallet actions are unsigned transactions built with `@udawgorg/contracts` and signed in the user's wallet.
-- `analytics` stores no client IP address and sets no cookie.
-- `buildServer()` connects nothing at build time: MongoDB and Redis connect on first use, so the tests and the Docker smoke run need neither.
-- `com-udawg-tpl-bot` is cloned from this template. A change here that the bot also needs lands in both.
+- This template creates `telegram-bot`, a stateless channel adapter. It has no MongoDB connection.
+- Multi-step dialogs live in Redis under `dialog:telegram:<id>` with a TTL. Product logic is an HTTP call to `com-udawg-api`, never a copy of it.
+- Only one long-polling copy runs at a time. Production uses the webhook.
+- `BOT_TOKEN` comes from the environment or a Swarm secret. It is never committed, logged, or pasted.
+- `buildBot()` and `buildServer()` connect nothing at build time: Redis connects on the first command, so the tests and the Docker smoke run need neither Redis nor Telegram.
+- This template is derived from `com-udawg-tpl-fastify`. A server change the bot also needs lands there first.

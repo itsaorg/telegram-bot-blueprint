@@ -1,7 +1,7 @@
 {
-  "name": "com-udawg-tpl-fastify",
-  "description": "UpDawg Fastify service template: /health, /metrics, MongoDB, Redis and a WebSocket route. Creates com-udawg-auth, com-udawg-api and com-udawg-analytics.",
-  "version": "0.0.0",
+  "name": "com-udawg-tpl-bot-telegram",
+  "description": "UpDawg Telegram channel adapter template: grammY on the Fastify service template, stateless, Redis for dialogs, product calls to com-udawg-api. Creates com-udawg-telegram-bot.",
+  "version": "0.1.0",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"
@@ -13,26 +13,27 @@
   "keywords": [
     "udawg",
     "tron",
+    "telegram",
+    "grammy",
     "fastify",
-    "websocket",
-    "mongodb",
     "redis",
     "prometheus",
+    "channel-adapter",
     "service-template"
   ],
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
-  "main": "dist/server.js",
-  "types": "dist/server.d.ts",
+  "main": "dist/bot.js",
+  "types": "dist/index.d.ts",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/UdawgOrg/com-udawg-tpl-fastify.git"
+    "url": "git+https://github.com/UdawgOrg/com-udawg-tpl-bot-telegram.git"
   },
-  "bugs": "https://github.com/UdawgOrg/com-udawg-tpl-fastify/issues",
-  "homepage": "https://github.com/UdawgOrg/com-udawg-tpl-fastify#readme",
+  "bugs": "https://github.com/UdawgOrg/com-udawg-tpl-bot-telegram/issues",
+  "homepage": "https://github.com/UdawgOrg/com-udawg-tpl-bot-telegram#readme",
   "engines": {
-    "node": "26"
+    "node": ">=26.0.0 <27.0.0"
   },
   "files": [
     "dist/",
@@ -44,8 +45,8 @@
   ],
   "exports": {
     ".": {
-      "types": "./dist/server.d.ts",
-      "default": "./dist/server.js"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     }
   },
   "scripts": {
@@ -93,11 +94,14 @@
     "setup": "node .devenv/setup.mjs",
     "git:setup": "node .devenv/tools/git/setup.mjs",
     "git:tag:version": "node .devenv/tools/git/tag-version.mjs",
+    "git:tag:verify": "node .devenv/tools/git/verify-tag.mjs",
     "node:setup": "node .devenv/tools/node/setup.mjs",
     "npm:setup": "node .devenv/tools/npm/setup.mjs",
     "gf:setup": "node .devenv/tools/git-flow/setup.mjs",
     "gh:setup": "node .devenv/tools/gh/setup.mjs",
     "gh:label:sync": "node .devenv/tools/gh/label/sync.mjs",
+    "gh:repo:create": "node .devenv/tools/gh/repo/create.mjs",
+    "gh:repo:rename": "node .devenv/tools/gh/repo/rename.mjs",
     "gf:feature:start": "node .devenv/tools/git-flow/feature/start.mjs",
     "gf:feature:publish": "node .devenv/tools/git-flow/feature/publish.mjs",
     "gf:feature:finish": "node .devenv/tools/git-flow/feature/finish.mjs",
@@ -110,12 +114,15 @@
     "gf:release:start": "node .devenv/tools/git-flow/release/start.mjs",
     "gf:release:publish": "node .devenv/tools/git-flow/release/publish.mjs",
     "gf:release:finish": "node .devenv/tools/git-flow/release/finish.mjs",
+    "gf:release:backmerge": "node .devenv/tools/git-flow/release/backmerge.mjs",
     "gf:support:start": "node .devenv/tools/git-flow/support/start.mjs",
     "gf:support:publish": "node .devenv/tools/git-flow/support/publish.mjs",
     "gf:support:finish": "node .devenv/tools/git-flow/support/finish.mjs",
-    "start": "node dist/server.js",
+    "start": "node dist/bot.js",
     "dev": "node .devenv/deps/tsx/watch.mjs",
     "docker:smoke": "node .devenv/tools/docker/smoke/run.mjs",
+    "docker:redis:start": "node .devenv/tools/docker/redis/run.mjs start",
+    "docker:redis:stop": "node .devenv/tools/docker/redis/run.mjs stop",
     "gh:project:status": "node .devenv/tools/gh/project/status.mjs",
     "npm:deps:add": "node .devenv/tools/npm/deps/add.mjs"
   },
@@ -157,7 +164,10 @@
   },
   "dependencies": {
     "@fastify/websocket": "^11.3.8",
+    "@grammyjs/auto-retry": "^2.0.2",
+    "@grammyjs/transformer-throttler": "^1.2.1",
     "fastify": "^5.12.8",
+    "grammy": "^1.48.0",
     "ioredis": "^6.1.1",
     "mongodb": "^7.10.0",
     "prom-client": "^15.1.3"

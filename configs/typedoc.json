@@ -1,5 +1,5 @@
 {
-  "name": "com-udawg-tpl-fastify",
+  "name": "com-udawg-tpl-bot-telegram",
   "entryPoints": ["../src/index.ts"],
   "out": "../docs"
 }
