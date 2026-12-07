@@ -1,0 +1,5 @@
+{
+  "name": "com-udawg-tpl-fastify",
+  "entryPoints": ["../src/index.ts"],
+  "out": "../docs"
+}
