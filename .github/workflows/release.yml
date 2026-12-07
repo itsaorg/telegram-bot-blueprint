@@ -44,7 +44,7 @@ jobs:
       # 🧱 Buildx: needed for the GitHub Actions layer cache
       - uses: docker/setup-buildx-action@v3
       # 🔑 ghcr.io login with the workflow token
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
