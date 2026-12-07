@@ -52,7 +52,7 @@ Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 SPDX-License-Identifier: Apache-2.0
 ```
 
-## 🎯 This Repository: `com-udawg-tpl-bot`
+## 🎯 This Repository: `com-udawg-tpl-bot-telegram`
 
 - This template creates `telegram-bot`, a stateless channel adapter. It has no MongoDB connection.
 - Multi-step dialogs live in Redis under `dialog:telegram:<id>` with a TTL. Product logic is an HTTP call to `com-udawg-api`, never a copy of it.

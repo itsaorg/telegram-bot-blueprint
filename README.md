@@ -3,9 +3,9 @@
  SPDX-License-Identifier: Apache-2.0
 -->
 
-# 🤖 UpDawg Telegram Bot Template (`com-udawg-tpl-bot`)
+# 🤖 UpDawg Telegram Bot Template (`com-udawg-tpl-bot-telegram`)
 
-This is the GitHub template I use to create `com-udawg-telegram-bot` (`telegram-bot.udawg.com`). It is derived from `com-udawg-tpl-fastify`, which is derived from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint), and keeps its `.devenv`, Husky, Changesets, Git Flow scripts and `npm run check`.
+This is the GitHub template I use to create `com-udawg-telegram-bot` (`telegram-bot.udawg.com`). Until v0.1.0 it was named `com-udawg-tpl-bot`; GitHub still redirects that name. It is derived from `com-udawg-tpl-fastify`, which is derived from [`itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint), and keeps its `.devenv`, Husky, Changesets, Git Flow scripts and `npm run check`.
 
 The bot is a **stateless channel adapter**. It holds no MongoDB connection and no product logic. Profile, points, the imported balance, and activity create, join, and close are HTTP calls to `com-udawg-api` at `API_URL`. Multi-step chats keep their dialog in Redis (`redis:7-alpine`) under `dialog:telegram:<id>` with a TTL. A later Discord adapter calls the same API routes.
 
@@ -13,7 +13,7 @@ The bot is a **stateless channel adapter**. It holds no MongoDB connection and n
 
 ## 📑 Table of Contents
 
-- [🤖 UpDawg Telegram Bot Template (`com-udawg-tpl-bot`)](#-updawg-telegram-bot-template-com-udawg-tpl-bot)
+- [🤖 UpDawg Telegram Bot Template (`com-udawg-tpl-bot-telegram`)](#-updawg-telegram-bot-template-com-udawg-tpl-bot-telegram)
   - [📑 Table of Contents](#-table-of-contents)
   - [🧱 1. What Is Inside](#-1-what-is-inside)
   - [🔀 2. Polling and Webhook](#-2-polling-and-webhook)
@@ -68,6 +68,7 @@ Commands such as `/price` and `/reserves` show values that come from the API. Ev
 | `npm run docker:redis:stop`                           | Removes `udawg-redis`.                                                                                 |
 | `npm run docker:smoke`                                | Builds the image as `udawg-smoke`, runs it in webhook mode on `4002`, checks `/health` and `/metrics`. |
 | `npm run npm:deps:add -- <pkg>`                       | Adds a dependency to `package.json` and `package-lock.json`.                                           |
+| `npm run gh:repo:rename -- <new-name>`                | Renames the GitHub repository and points `origin` at it.                                               |
 | `npm run gh:repo:create -- <owner>/<name> --template` | Creates the private repo, pushes `main` and `develop`, marks it a template.                            |
 
 The Redis test in `tests/integration/` runs when `REDIS_URL` is set, for example after `npm run docker:redis:start`. It answers every Bot API call locally, so it never reaches Telegram.
