@@ -304,6 +304,7 @@ The new repository keeps everything else. Its image becomes `ghcr.io/udawgorg/co
 | `npm run gh:repo:rename -- <new-name>`                | Renames the GitHub repository and points `origin` at it.                                               |
 | `npm run git:tag:verify -- <tag>`                     | Fails unless the tag equals `v` + the `package.json` version.                                          |
 | `npm run gf:release:backmerge`                        | After a release, merges `main` back into `develop` through a pull request.                             |
+| `npm run gh:release:status -- [vX.Y.Z] [--watch]`     | Reports the `release.yml` run, the GitHub Release and the GHCR image tag for a version.                |
 
 ```mermaid
 flowchart TB
@@ -320,7 +321,7 @@ flowchart TB
         S6["gf:feature:start · publish · finish"]:::flow
         S7["gf:release:start · publish · finish"]:::flow
         S8["git:tag:version · git:tag:verify"]:::flow
-        S9["gf:release:backmerge"]:::flow
+        S9["gf:release:backmerge · gh:release:status"]:::flow
     end
     subgraph REPO["🏗️ Repository"]
         S10["gh:repo:create · gh:repo:rename"]:::repo
@@ -388,7 +389,8 @@ The template ships a private Docker image, never an npm package.
 1. `npm run gf:release:start -- <x.y.z>` from a clean `develop`, then `npm run changeset:version` and commit.
 2. `npm run gf:release:publish` opens the release pull request into `main`. After CI, `npm run gf:release:finish -- --allow-unapproved --merge` merges it.
 3. On `main`, `npm run git:tag:version -- --push` pushes `v<x.y.z>`. `release.yml` runs `git:tag:verify`, `check` and `docker:smoke`, pushes `ghcr.io/udawgorg/<repo>:v<x.y.z>` and `:latest` with OCI labels, and creates the GitHub Release.
-4. `npm run gf:release:backmerge` merges `main` back into `develop` with a merge commit, so develop carries the version and the changelog.
+4. `npm run gh:release:status -- --watch` waits for `release.yml` and confirms the run, the GitHub Release and the image tag.
+5. `npm run gf:release:backmerge` merges `main` back into `develop` with a merge commit, so develop carries the version and the changelog.
 
 ```mermaid
 sequenceDiagram
