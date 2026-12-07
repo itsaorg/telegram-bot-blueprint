@@ -103,6 +103,7 @@
     "gh:repo:create": "node .devenv/tools/gh/repo/create.mjs",
     "gh:repo:rename": "node .devenv/tools/gh/repo/rename.mjs",
     "gh:release:status": "node .devenv/tools/gh/release/status.mjs",
+    "gh:pr:dependabot": "node .devenv/tools/gh/pr/dependabot.mjs",
     "gf:feature:start": "node .devenv/tools/git-flow/feature/start.mjs",
     "gf:feature:publish": "node .devenv/tools/git-flow/feature/publish.mjs",
     "gf:feature:finish": "node .devenv/tools/git-flow/feature/finish.mjs",
