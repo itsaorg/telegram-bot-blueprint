@@ -124,3 +124,21 @@ updates:
       include: "scope"
     # 🔢 open-pull-requests-limit: version-update cap. Security cap stays 10.
     open-pull-requests-limit: 5
+
+  # 🐳 docker: the node:26-alpine base image in the Dockerfile
+  - package-ecosystem: docker
+    directory: /
+    target-branch: "develop"
+    schedule:
+      interval: weekly
+      day: "monday"
+      time: "09:00"
+      timezone: "Etc/UTC"
+    ignore:
+      # Node majors move with .nvmrc and engines, never through Dependabot.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+    labels:
+      - "🔗 Dependencies"
+    commit-message:
+      prefix: "build"
