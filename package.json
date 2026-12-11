@@ -1,7 +1,7 @@
 {
   "name": "com-udawg-tpl-bot-telegram",
   "description": "UpDawg Telegram channel adapter template: grammY on the Fastify service template, stateless, Redis for dialogs, product calls to com-udawg-api. Creates com-udawg-telegram-bot.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"

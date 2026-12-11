@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+### Patch Changes
+
+- 32b2ac3: I add `npm run gh:pr:dependabot`, which lists open Dependabot pull requests and merges one with a merge commit after a review, a rebase request when it is behind, and green checks.
+- 8f245d6: I add `npm run gh:release:status`, which reports the `release.yml` run, the GitHub Release and the GHCR image tag for a version, and can wait for the run with `--watch`.
+
 ## 0.1.0
 
 ### Minor Changes
