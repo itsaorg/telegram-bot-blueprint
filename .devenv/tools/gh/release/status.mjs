@@ -8,7 +8,8 @@
  * GHCR container package (ghcr.io/<owner>/<repo>). With --watch
  * it waits for the run to finish first (default 20 minutes).
  * Exits non-zero when the run failed, or when the release or the
- * image tag is missing after a successful run. The GHCR check
+ * image tag is missing after a successful run. A repo without a
+ * `Dockerfile` pushes no image, so the GHCR check is skipped. It
  * needs the `read:packages` scope; without it the check is
  * skipped with a hint.
  *
@@ -29,6 +30,8 @@
  */
 
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import {
   boxBanner,
   boxDone,
@@ -124,13 +127,18 @@ if (release) {
   logSkip(`no GitHub Release for ${tag} yet`);
 }
 
-const versions = gh([
-  "api",
-  `/orgs/${owner}/packages/container/${repo}/versions`,
-  "--jq",
-  `[.[] | select(.metadata.container.tags | index("${tag}"))] | length`,
-]);
-if (versions === null) {
+const hasImage = existsSync(path.join(repoRoot, "Dockerfile"));
+const versions = !hasImage
+  ? undefined
+  : gh([
+      "api",
+      `/orgs/${owner}/packages/container/${repo}/versions`,
+      "--jq",
+      `[.[] | select(.metadata.container.tags | index("${tag}"))] | length`,
+    ]);
+if (versions === undefined) {
+  logSkip("GHCR check skipped: no Dockerfile, so this repo pushes no image");
+} else if (versions === null) {
   logSkip(
     "GHCR check skipped: gh needs the read:packages scope (gh auth refresh -s read:packages)",
   );
