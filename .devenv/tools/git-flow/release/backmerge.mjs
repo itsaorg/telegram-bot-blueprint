@@ -3,18 +3,17 @@
 /** ==============================================================
  * 🔁 Release back-merge
  * ---------------------------------------------------------------
- * After `gf:release:finish` (the release is merged into `main`
- * and tagged), brings `main` back into `develop` so develop
- * carries the version bump and the changelog. Opens a pull
- * request from `main` into `develop` (or reuses the open one),
- * waits for its checks, merges it with a merge commit, and
- * fast-forwards the local `develop`. Does nothing when `develop`
- * already contains `main`. Fails if a check fails or the wait
- * runs out (default 20 minutes).
+ * After `gf:release:finish` and `git:tag:version -- --push`, brings
+ * `main` back into `develop` so develop carries the release version,
+ * the CHANGELOG entry, and the tag history. Opens a pull request
+ * from `main` into `develop` (or reuses the open one), assigns it
+ * to the gh user, waits for its checks, and merges it with a merge
+ * commit. `main` is never deleted. Skips when develop already has
+ * every commit on main. `--no-merge` stops after opening the PR.
  *
  * HOW TO RUN:
  *   npm run gf:release:backmerge
- *   npm run gf:release:backmerge -- --timeout-minutes 30
+ *   npm run gf:release:backmerge -- --no-merge
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
@@ -23,12 +22,12 @@
  * ============================================================== */
 
 /**
- * npm script `gf:release:backmerge`.
+ * npm script `gf:release:backmerge` — PR main → develop, merge commit.
  *
  * @module git-flow-release-backmerge
  */
 
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   boxBanner,
   boxDone,
@@ -38,117 +37,103 @@ import {
   logInfo,
   logOk,
   logSkip,
-  readPackageIdentity,
   repoRoot,
-  sleep,
+  run,
 } from "../../../lib/tool-lib.mjs";
-import { isPullRequestCiGreen, viewPullRequestByNumber } from "../utils/finish-merged.mjs";
 
-const args = forwardedArgs();
-const timeoutAt = args.indexOf("--timeout-minutes");
-const timeoutMinutes = timeoutAt >= 0 ? Number(args[timeoutAt + 1] ?? "20") : 20;
-
-/** Runs a command and returns trimmed stdout; throws on failure. */
-const out = (bin, argv) =>
-  execFileSync(bin, argv, {
+/**
+ * Runs gh with argv (no shell) and returns trimmed stdout.
+ *
+ * @param {string[]} args - gh arguments.
+ * @param {boolean} [inherit] - Stream output instead of capturing it.
+ * @returns {string} Captured stdout.
+ */
+function gh(args, inherit = false) {
+  logGo(`gh ${args.join(" ")}`);
+  const result = spawnSync("gh", args, {
     cwd: repoRoot,
     encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  }).trim();
-
-/** Runs a command with inherited output and returns its exit code. */
-const sh = (bin, argv) => spawnSync(bin, argv, { cwd: repoRoot, stdio: "inherit" }).status ?? 1;
-
-const { version } = readPackageIdentity();
-boxBanner(`▶️  gf:release:backmerge — main → develop (v${version})`);
-
-if (sh("git", ["fetch", "--quiet", "origin", "main", "develop"]) !== 0) {
-  logError("git fetch failed");
-  process.exit(1);
-}
-const contained = spawnSync(
-  "git",
-  ["merge-base", "--is-ancestor", "origin/main", "origin/develop"],
-  {
-    cwd: repoRoot,
-  },
-).status;
-if (contained === 0) {
-  logSkip("develop already contains main");
-  boxDone("gf:release:backmerge");
-  process.exit(0);
+    stdio: inherit ? "inherit" : ["ignore", "pipe", "inherit"],
+  });
+  if ((result.status ?? 1) !== 0) {
+    throw new Error(`gh ${args[0]} ${args[1] ?? ""} failed`);
+  }
+  return String(result.stdout ?? "").trim();
 }
 
-let number = out("gh", [
-  "pr",
-  "list",
-  "--head",
-  "main",
-  "--base",
-  "develop",
-  "--state",
-  "open",
-  "--json",
-  "number",
-  "--jq",
-  ".[0].number // empty",
-]);
-if (number) {
-  logSkip(`reusing open pull request #${number}`);
-} else {
-  logGo("gh pr create --base develop --head main");
-  const url = out("gh", [
-    "pr",
-    "create",
-    "--base",
-    "develop",
-    "--head",
-    "main",
-    "--title",
-    `chore(release): merge main back into develop after v${version}`,
-    "--body",
-    `I bring \`main\` back into \`develop\` after the v${version} release, so develop carries the version bump and the changelog.`,
-  ]);
-  number = url.split("/").pop() ?? "";
-  logOk(url);
-}
+const noMerge = forwardedArgs().includes("--no-merge");
+boxBanner("🔁 gf:release:backmerge");
+try {
+  run("git fetch origin main develop --tags", { inherit: false });
+  const ahead = Number(run("git rev-list --count origin/develop..origin/main", { inherit: false }));
+  if (ahead === 0) {
+    logSkip("develop already has every commit on main; nothing to merge.");
+    boxDone("gf:release:backmerge");
+    process.exit(0);
+  }
+  const version = JSON.parse(run("git show origin/main:package.json", { inherit: false })).version;
 
-const deadline = Date.now() + timeoutMinutes * 60_000;
-const startedAt = Date.now();
-for (;;) {
-  const pr = viewPullRequestByNumber(number);
-  const rollup = Array.isArray(pr?.statusCheckRollup) ? pr.statusCheckRollup : [];
-  const failed = rollup.some((check) =>
-    ["FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED"].includes(
-      String(check.conclusion || ""),
-    ),
+  const open = JSON.parse(
+    gh([
+      "pr",
+      "list",
+      "--base",
+      "develop",
+      "--head",
+      "main",
+      "--state",
+      "open",
+      "--json",
+      "number",
+    ]) || "[]",
   );
-  if (failed) {
-    logError(`a check failed on #${number}: ${pr?.url ?? ""}`);
-    process.exit(1);
+  let number = open[0]?.number ? String(open[0].number) : "";
+  if (number) {
+    logInfo(`reusing open PR #${number}`);
+  } else {
+    const body = [
+      "## Summary",
+      "",
+      `I merge \`main\` back into \`develop\` after the v${version} release, so develop carries the version, the CHANGELOG entry, and the tag history.`,
+      "",
+      "## Test plan",
+      "",
+      "- [ ] `npm run check` on this PR",
+    ].join("\n");
+    const url = gh([
+      "pr",
+      "create",
+      "--base",
+      "develop",
+      "--head",
+      "main",
+      "--title",
+      `chore(release): merge main into develop after v${version}`,
+      "--body",
+      body,
+      "--assignee",
+      "@me",
+      "--label",
+      "🚀 Git Flow: Release",
+    ]);
+    logInfo(url);
+    number = url.match(/\/pull\/(\d+)/)?.[1] ?? "";
   }
-  // Checks register a few seconds after the pull request opens: wait at least a minute before trusting "none".
-  if (pr && isPullRequestCiGreen(pr) && (rollup.length > 0 || Date.now() - startedAt > 60_000)) {
-    break;
+  if (!number) {
+    throw new Error("could not read the PR number");
   }
-  if (Date.now() > deadline) {
-    logError(`checks on #${number} did not finish within ${timeoutMinutes} minutes`);
-    process.exit(1);
+  if (noMerge) {
+    logOk(`PR #${number} is open; merge it with npm run gf:release:backmerge`);
+    boxDone("gf:release:backmerge");
+    process.exit(0);
   }
-  logInfo(`waiting for checks on #${number}…`);
-  await sleep(20_000);
-}
 
-logGo(`gh pr merge ${number} --merge`);
-if (sh("gh", ["pr", "merge", number, "--merge"]) !== 0) {
-  logError("gh pr merge failed");
-  process.exit(1);
+  gh(["pr", "checks", number, "--watch", "--interval", "20"], true);
+  gh(["pr", "merge", number, "--merge"], true);
+  run("git fetch origin develop", { inherit: false });
+  logOk(`merged PR #${number}: main is back in develop`);
+  boxDone("gf:release:backmerge");
+} catch (error) {
+  logError(`gf:release:backmerge failed: ${error instanceof Error ? error.message : error}`);
+  process.exitCode = 1;
 }
-logOk(`merged #${number} into develop`);
-
-if (out("git", ["rev-parse", "--abbrev-ref", "HEAD"]) === "develop") {
-  sh("git", ["pull", "--ff-only", "origin", "develop"]);
-} else {
-  sh("git", ["fetch", "origin", "develop:develop"]);
-}
-boxDone("gf:release:backmerge");

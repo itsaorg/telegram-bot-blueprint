@@ -290,20 +290,22 @@ The new repository keeps everything else. Its image becomes `ghcr.io/udawgorg/co
 
 ## 🧭 11. Scripts
 
-| Script                                                | What it does                                                                                           |
-| :---------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| `npm run setup`                                       | `npm clean-install`, hooks, Git Flow, then `npm run check`.                                            |
-| `npm run check`                                       | The full gate, same as CI: typecheck, format, lint, layout, tests, build. Needs no Docker.             |
-| `npm run dev`                                         | `tsx watch src/bot.ts`: long polling with reload. Start Redis first.                                   |
-| `npm run start`                                       | Runs the built `dist/bot.js`.                                                                          |
-| `npm run docker:redis:start`                          | Starts `redis:7-alpine` as `udawg-redis` on `127.0.0.1:6379`. Leave it up to watch it in Docker.       |
-| `npm run docker:redis:stop`                           | Removes `udawg-redis`.                                                                                 |
-| `npm run docker:smoke`                                | Builds the image as `udawg-smoke`, runs it in webhook mode on `4002`, checks `/health` and `/metrics`. |
-| `npm run npm:deps:add -- <pkg>`                       | Adds a dependency to `package.json` and `package-lock.json`.                                           |
-| `npm run gh:repo:create -- <owner>/<name> --template` | Creates the private repo, pushes `main` and `develop`, marks it a template.                            |
-| `npm run gh:repo:rename -- <new-name>`                | Renames the GitHub repository and points `origin` at it.                                               |
-| `npm run git:tag:verify -- <tag>`                     | Fails unless the tag equals `v` + the `package.json` version.                                          |
-| `npm run gf:release:backmerge`                        | After a release, merges `main` back into `develop` through a pull request.                             |
+| Script                                                                                              | What it does                                                                                                                                                                     |
+| :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run setup`                                                                                     | `npm clean-install`, hooks, Git Flow, then `npm run check`.                                                                                                                      |
+| `npm run check`                                                                                     | The full gate, same as CI: typecheck, format, lint, layout, tests, build. Needs no Docker.                                                                                       |
+| `npm run dev`                                                                                       | `tsx watch src/bot.ts`: long polling with reload. Start Redis first.                                                                                                             |
+| `npm run start`                                                                                     | Runs the built `dist/bot.js`.                                                                                                                                                    |
+| `npm run docker:redis:start`                                                                        | Starts `redis:7-alpine` as `udawg-redis` on `127.0.0.1:6379`. Leave it up to watch it in Docker.                                                                                 |
+| `npm run docker:redis:stop`                                                                         | Removes `udawg-redis`.                                                                                                                                                           |
+| `npm run docker:smoke`                                                                              | Builds the image as `udawg-smoke`, runs it in webhook mode on `4002`, checks `/health` and `/metrics`.                                                                           |
+| `npm run npm:deps:add -- <pkg>`                                                                     | Adds a dependency to `package.json` and `package-lock.json`.                                                                                                                     |
+| `npm run gh:repo:create -- <owner>/<name> --template`                                               | Creates the private repo, pushes `main` and `develop`, marks it a template.                                                                                                      |
+| `npm run gh:repo:rename -- <new-name>`                                                              | Renames the GitHub repository and points `origin` at it.                                                                                                                         |
+| `npm run git:tag:verify -- <tag>`                                                                   | Fails unless the tag equals `v` + the `package.json` version.                                                                                                                    |
+| `npm run gf:release:backmerge`                                                                      | After a release, merges `main` back into `develop` through a pull request.                                                                                                       |
+| `npm run gh:release:status -- [vX.Y.Z] [--watch]`                                                   | Reports the `release.yml` run, the GitHub Release and the GHCR image tag for a version.                                                                                          |
+| `npm run gh:pr:dependabot -- list` · `npm run gh:pr:dependabot -- merge <n> [--review-file <path>]` | Lists open Dependabot pull requests, or reviews one, asks Dependabot to rebase when it is behind, waits for green checks and merges it with a merge commit, deleting the branch. |
 
 ```mermaid
 flowchart TB
@@ -320,7 +322,7 @@ flowchart TB
         S6["gf:feature:start · publish · finish"]:::flow
         S7["gf:release:start · publish · finish"]:::flow
         S8["git:tag:version · git:tag:verify"]:::flow
-        S9["gf:release:backmerge"]:::flow
+        S9["gf:release:backmerge · gh:release:status"]:::flow
     end
     subgraph REPO["🏗️ Repository"]
         S10["gh:repo:create · gh:repo:rename"]:::repo
@@ -388,7 +390,8 @@ The template ships a private Docker image, never an npm package.
 1. `npm run gf:release:start -- <x.y.z>` from a clean `develop`, then `npm run changeset:version` and commit.
 2. `npm run gf:release:publish` opens the release pull request into `main`. After CI, `npm run gf:release:finish -- --allow-unapproved --merge` merges it.
 3. On `main`, `npm run git:tag:version -- --push` pushes `v<x.y.z>`. `release.yml` runs `git:tag:verify`, `check` and `docker:smoke`, pushes `ghcr.io/udawgorg/<repo>:v<x.y.z>` and `:latest` with OCI labels, and creates the GitHub Release.
-4. `npm run gf:release:backmerge` merges `main` back into `develop` with a merge commit, so develop carries the version and the changelog.
+4. `npm run gh:release:status -- --watch` waits for `release.yml` and confirms the run, the GitHub Release and the image tag.
+5. `npm run gf:release:backmerge` merges `main` back into `develop` with a merge commit, so develop carries the version and the changelog.
 
 ```mermaid
 sequenceDiagram
