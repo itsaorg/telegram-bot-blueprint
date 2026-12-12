@@ -9,7 +9,7 @@ This is the GitHub template I use to create `com-udawg-telegram-bot` (`telegram-
 
 The bot is a **stateless channel adapter**. It holds no MongoDB connection and no product logic. Profile, points, the imported balance, and activity create, join, and close are HTTP calls to `com-udawg-api` at `API_URL`. Multi-step chats keep their dialog in Redis (`redis:7-alpine`) under `dialog:telegram:<id>` with a TTL. A later Discord adapter calls the same API routes.
 
-The file contents follow `TEMPLATES.md` §6 in `com-udawg-infra`. I read the infra docs in the order its `README.md` gives before I change the bot.
+The file contents follow `manuals/TEMPLATES.md` §6 in `com-udawg-infra`. I read the infra docs in the order its `README.md` gives before I change the bot.
 
 ---
 
