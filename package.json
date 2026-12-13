@@ -100,6 +100,7 @@
     "git:switch": "node .devenv/tools/git/switch.mjs",
     "git:sync:base": "node .devenv/tools/git/sync-base.mjs",
     "git:upstream:set": "node .devenv/tools/git/upstream/set.mjs",
+    "git:commit": "node .devenv/tools/git/commit.mjs",
     "node:setup": "node .devenv/tools/node/setup.mjs",
     "npm:setup": "node .devenv/tools/npm/setup.mjs",
     "gf:setup": "node .devenv/tools/git-flow/setup.mjs",
@@ -141,7 +142,12 @@
     "gh:run:logs": "node .devenv/tools/gh/run/logs.mjs",
     "gh:run:rerun": "node .devenv/tools/gh/run/rerun.mjs",
     "gh:run:watch": "node .devenv/tools/gh/run/watch.mjs",
-    "npm:deps:add": "node .devenv/tools/npm/deps/add.mjs"
+    "gh:tls:check": "node .devenv/tools/gh/tls/check.mjs",
+    "gh:cli:upgrade": "node .devenv/tools/gh/cli/upgrade.mjs",
+    "npm:deps:add": "node .devenv/tools/npm/deps/add.mjs",
+    "npm:deps:outdated": "node .devenv/tools/npm/deps/outdated.mjs",
+    "npm:deps:update": "node .devenv/tools/npm/deps/update.mjs",
+    "npm:deps:remove": "node .devenv/tools/npm/deps/remove.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
