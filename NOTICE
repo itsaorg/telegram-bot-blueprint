@@ -1,5 +1,5 @@
-com-udawg-tpl-bot-telegram
-UpDawg Telegram channel adapter template for telegram-bot, derived from com-udawg-tpl-fastify.
+telegram-bot-blueprint
+Telegram bot blueprint (grammY channel adapter), derived from itsaorg/fastify-blueprint.
 
 Copyright © 2026 Astitv Singh
 

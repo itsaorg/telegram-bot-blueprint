@@ -1,5 +1,5 @@
 {
-  "name": "com-udawg-tpl-bot-telegram",
+  "name": "telegram-bot-blueprint",
   "entryPoints": ["../src/index.ts"],
   "out": "../docs"
 }

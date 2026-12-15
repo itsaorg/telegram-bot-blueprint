@@ -23,8 +23,8 @@ describe.skipIf(!redisUrl)("/start against a live Redis", () => {
     bot.botInfo = {
       id: 1,
       is_bot: true,
-      first_name: "UpDawg",
-      username: "udawg_test_bot",
+      first_name: "Blueprint",
+      username: "blueprint_test_bot",
     } as typeof bot.botInfo;
     bot.api.config.use((_prev, method, payload) => {
       sent.push({ method, payload });

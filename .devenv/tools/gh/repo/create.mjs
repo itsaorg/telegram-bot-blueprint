@@ -12,7 +12,7 @@
  * the `repo` scope.
  *
  * HOW TO RUN:
- *   npm run gh:repo:create -- UdawgOrg/com-udawg-tpl-bot-telegram --template
+ *   npm run gh:repo:create -- itsaorg/telegram-bot-blueprint --template
  *   npm run gh:repo:create -- <owner>/<name> --description "One line"
  *
  * ---------------------------------------------------------------
