@@ -179,7 +179,7 @@
     "@fastify/websocket": "^11.3.8",
     "@grammyjs/auto-retry": "^2.0.2",
     "@grammyjs/transformer-throttler": "^1.2.1",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.9",
     "grammy": "^1.48.0",
     "ioredis": "^6.1.1",
     "mongodb": "^7.10.0",
