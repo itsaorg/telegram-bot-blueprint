@@ -3,7 +3,7 @@
 /** ==============================================================
  * 🐳 Docker smoke test
  * ---------------------------------------------------------------
- * Builds the multi-stage node:26-alpine image as udawg-smoke,
+ * Builds the multi-stage node:26-alpine image as blueprint-smoke,
  * runs the bot detached in webhook mode on port 4002 with a
  * placeholder BOT_TOKEN (Telegram is not called until an update
  * arrives), visible in Docker Desktop, waits for
@@ -42,7 +42,7 @@ import {
   sleep,
 } from "../../../lib/tool-lib.mjs";
 
-const NAME = "udawg-smoke";
+const NAME = "blueprint-smoke";
 const PORT = process.env.SMOKE_PORT ?? "4002";
 const CONTAINER_PORT = "4002";
 const ENV = ["BOT_MODE=webhook", "BOT_TOKEN=000000:smoke-placeholder", `PORT=${CONTAINER_PORT}`];

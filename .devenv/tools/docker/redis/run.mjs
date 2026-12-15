@@ -3,7 +3,7 @@
 /** ==============================================================
  * 🧠 Local Redis
  * ---------------------------------------------------------------
- * Starts redis:7-alpine in Docker as udawg-redis on
+ * Starts redis:7-alpine in Docker as blueprint-redis on
  * 127.0.0.1:6379, the same image the data stack runs, and waits
  * until it answers PING. The bot keeps its dialog keys
  * (`dialog:telegram:<id>`) here. Leave it running to watch it in
@@ -30,7 +30,7 @@ import { spawnSync } from "node:child_process";
 import { boxBanner, boxDone, logError, logOk, sleep } from "../../../lib/tool-lib.mjs";
 
 const IMAGE = process.env.REDIS_IMAGE ?? "redis:7-alpine";
-const NAME = "udawg-redis";
+const NAME = "blueprint-redis";
 const action = process.argv[2];
 
 const docker = (args, stdio = "inherit") => spawnSync("docker", args, { stdio, encoding: "utf8" });

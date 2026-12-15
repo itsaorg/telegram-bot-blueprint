@@ -20,7 +20,8 @@ import * as api from "../../src/index.js";
 
 const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as {
   main: string;
-  private: boolean;
+  private?: boolean;
+  blueprint?: { private?: boolean };
   exports: Record<string, unknown>;
   scripts: Record<string, string>;
 };
@@ -32,10 +33,12 @@ describe("public API", () => {
     expect(typeof api.buildServer).toBe("function");
   });
 
-  it("starts from dist/bot.js and stays private", () => {
+  it("starts from dist/bot.js and makes bots private", () => {
     expect(pkg.main).toBe("dist/bot.js");
     expect(Object.keys(pkg.exports)).toEqual(["."]);
-    expect(pkg.private).toBe(true);
+    // The template publishes the init CLI and marks the projects it creates as
+    // private; a project created from it is private itself.
+    expect(pkg.private === true || pkg.blueprint?.private === true).toBe(true);
     expect(pkg.scripts.start).toBe("node dist/bot.js");
   });
 });

@@ -4,10 +4,10 @@
 # 📌 Purpose: on a `v*` tag, check the tag matches package.json, run
 #    `npm run check` and `npm run docker:smoke`, build the Dockerfile's
 #    `runner` stage with Buildx (GitHub Actions cache, OCI labels) and push
-#    ghcr.io/udawgorg/<repo>:<tag> and :latest, then create the GitHub
-#    Release with generated notes. A service is private and is never
-#    published to npm. The Swarm rollout stays a separate
-#    `npm run deploy:service` in com-udawg-infra.
+#    ghcr.io/<owner>/<repo>:<tag> and :latest, then create the GitHub
+#    Release with generated notes. The template itself also publishes its
+#    init CLI to npm; a bot made from it has no cli/ folder, so that step is
+#    skipped there.
 # ▶️ Example trigger: `npm run git:tag:version -- --push` after a release merge.
 # Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
 # SPDX-License-Identifier: Apache-2.0
@@ -26,6 +26,8 @@ on:
 permissions:
   contents: write
   packages: write
+  # 🪪 id-token: npm trusted publishing (OIDC) for the template package
+  id-token: write
 
 jobs:
   release:
@@ -35,12 +37,17 @@ jobs:
       - uses: actions/checkout@v7
       # 🧰 setup: Node from .nvmrc + npm clean-install
       - uses: ./.github/actions/setup
+      # 🏷️ IMAGE: ghcr.io wants a lowercase owner/repo
+      - run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       # 🏷️ the tag must equal v + package.json version
       - run: npm run git:tag:verify
       # ✅ the same gate as CI
       - run: npm run check
       # 🐳 boot the image and probe /health and /metrics before pushing it
       - run: npm run docker:smoke
+      # 📦 npm: only the template (it ships cli/); bots skip this
+      - if: ${{ hashFiles('cli/main.js') != '' }}
+        run: npm run npm:release
       # 🧱 Buildx: needed for the GitHub Actions layer cache
       - uses: docker/setup-buildx-action@v4
       # 🔑 ghcr.io login with the workflow token
@@ -63,8 +70,8 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.licenses=Apache-2.0
           tags: |
-            ghcr.io/udawgorg/${{ github.event.repository.name }}:${{ github.ref_name }}
-            ghcr.io/udawgorg/${{ github.event.repository.name }}:latest
+            ${{ env.IMAGE }}:${{ github.ref_name }}
+            ${{ env.IMAGE }}:latest
       # 📢 GitHub Release with generated notes (tolerates a re-run)
       - name: Create GitHub Release
         env:
