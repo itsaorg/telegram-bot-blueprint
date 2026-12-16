@@ -229,24 +229,24 @@ flowchart LR
 
 ## 💰 8. Amounts
 
-Commands such as `/price` and `/reserves` show values that come from the API. Every token or TRX amount is a `bigint` in TypeScript and a decimal string on the wire, never a JavaScript `number`: raw token balances easily pass 2⁵³ (the sample token, UDAWG, reaches about 2.4 × 10²⁶). TRX base units (`sun`) and token base units stay separate helpers. The bot never holds a key and never signs a transaction.
+Commands such as `/price` and `/reserves` show values that come from the API. Every token or TRX amount is a `bigint` in TypeScript and a decimal string on the wire, never a JavaScript `number`: raw token balances easily pass 2⁵³ (a 6-decimal token with a large supply reaches about 2.4 × 10²⁶). TRX base units (`sun`) and token base units stay separate helpers. The bot never holds a key and never signs a transaction.
 
 ```mermaid
 flowchart LR
     API["⚙️ API JSON<br/>&quot;240000000000000000000000000&quot;"]:::wire
     PARSE["BigInt(value)"]:::code
     TRX["toSun · TRX (6 dp)"]:::trx
-    UDG["toUdawgBase · UDAWG (6 dp)"]:::udawg
+    TOK["toTokenBase · token (6 dp)"]:::token
     FMT["format for the chat<br/>string, no float"]:::code
     NO["❌ Number(value)<br/>loses precision"]:::bad
 
-    API --> PARSE --> TRX & UDG --> FMT
+    API --> PARSE --> TRX & TOK --> FMT
     API -. "never" .-> NO
 
     classDef wire fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef code fill:#ede9fe,stroke:#7c3aed,color:#3b0764
     classDef trx fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-    classDef udawg fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef token fill:#fef3c7,stroke:#d97706,color:#78350f
     classDef bad fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 3
 ```
 

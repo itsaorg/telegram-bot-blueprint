@@ -231,22 +231,22 @@
 </code><button type="button">Copy</button></pre>
 
 <h2 id="💰-8-amounts" class="tsd-anchor-link">💰 8. Amounts<a href="#💰-8-amounts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>Commands such as <code>/price</code> and <code>/reserves</code> show values that come from the API. Every token or TRX amount is a <code>bigint</code> in TypeScript and a decimal string on the wire, never a JavaScript <code>number</code>: raw token balances easily pass 2⁵³ (the sample token, UDAWG, reaches about 2.4 × 10²⁶). TRX base units (<code>sun</code>) and token base units stay separate helpers. The bot never holds a key and never signs a transaction.</p>
+<p>Commands such as <code>/price</code> and <code>/reserves</code> show values that come from the API. Every token or TRX amount is a <code>bigint</code> in TypeScript and a decimal string on the wire, never a JavaScript <code>number</code>: raw token balances easily pass 2⁵³ (a 6-decimal token with a large supply reaches about 2.4 × 10²⁶). TRX base units (<code>sun</code>) and token base units stay separate helpers. The bot never holds a key and never signs a transaction.</p>
 <pre><code class="mermaid">flowchart LR
     API["⚙️ API JSON<br/>&quot;240000000000000000000000000&quot;"]:::wire
     PARSE["BigInt(value)"]:::code
     TRX["toSun · TRX (6 dp)"]:::trx
-    UDG["toUdawgBase · UDAWG (6 dp)"]:::udawg
+    TOK["toTokenBase · token (6 dp)"]:::token
     FMT["format for the chat<br/>string, no float"]:::code
     NO["❌ Number(value)<br/>loses precision"]:::bad
 
-    API --> PARSE --> TRX & UDG --> FMT
+    API --> PARSE --> TRX & TOK --> FMT
     API -. "never" .-> NO
 
     classDef wire fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef code fill:#ede9fe,stroke:#7c3aed,color:#3b0764
     classDef trx fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-    classDef udawg fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef token fill:#fef3c7,stroke:#d97706,color:#78350f
     classDef bad fill:#f1f5f9,stroke:#94a3b8,color:#64748b,stroke-dasharray:4 3
 </code><button type="button">Copy</button></pre>
 
