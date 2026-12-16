@@ -1,7 +1,7 @@
 {
   "name": "@itsaorg/telegram-bot-blueprint",
   "description": "Telegram bot blueprint: a stateless grammY channel adapter on the Fastify blueprint, with Redis for dialogs, the ts-blueprint toolchain and an init CLI",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "author": {
     "name": "Astitv Singh",
     "url": "https://github.com/astitvsingh"
