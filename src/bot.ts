@@ -1,10 +1,10 @@
 /** ==============================================================
  * 🤖 Telegram channel adapter
  * ---------------------------------------------------------------
- * The grammY bot every UpDawg Telegram service starts from:
+ * The grammY bot every Telegram service made from this blueprint starts as:
  * auto-retry and the throttler on the Bot API, the /start
  * command, and dialog state in Redis under dialog:telegram:<id>
- * with a TTL. Product actions are HTTP calls to com-udawg-api at
+ * with a TTL. Product actions are HTTP calls to your API service at
  * API_URL. There is no MongoDB connection. Locally BOT_MODE is
  * unset and the bot long-polls (one copy only); production sets
  * BOT_MODE=webhook and Telegram posts to /telegram/webhook.
@@ -57,7 +57,7 @@ export function buildBot(): { bot: Bot; redis: Redis } {
     const id = ctx.from?.id;
     if (id === undefined) return;
     await redis.set(`dialog:telegram:${String(id)}`, "start", "EX", DIALOG_TTL_SECONDS);
-    await ctx.reply("UpDawg bot is online.");
+    await ctx.reply("The bot is online.");
   });
   return { bot, redis };
 }

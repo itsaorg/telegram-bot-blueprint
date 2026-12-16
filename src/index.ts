@@ -14,7 +14,7 @@
  * ============================================================== */
 
 /**
- * The UpDawg Telegram channel adapter template.
+ * The Telegram bot blueprint.
  *
  * @packageDocumentation
  */

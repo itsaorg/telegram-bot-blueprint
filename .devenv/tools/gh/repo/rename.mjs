@@ -10,7 +10,7 @@
  * rights on the repository.
  *
  * HOW TO RUN:
- *   npm run gh:repo:rename -- com-udawg-tpl-bot-telegram
+ *   npm run gh:repo:rename -- telegram-bot-blueprint
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
